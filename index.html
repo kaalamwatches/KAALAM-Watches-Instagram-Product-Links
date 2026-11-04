@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KAALAM | Watches & 3D Printing Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0B0E14;
+            --card-bg: #141820;
+            --card-hover: #1E232F;
+            --border-color: #262D3D;
+            --text-primary: #F0F3F8;
+            --text-secondary: #9A9FA9;
+            --accent-color: #D4AF37;
+            --max-width: 460px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Space Grotesk', -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px 16px 40px 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            width: 100%;
+            max-width: var(--max-width);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 auto;
+        }
+
+        .banner-container {
+            width: 100%;
+            height: 140px;
+            border-radius: 12px 12px 0 0;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            border-bottom: 2px solid var(--accent-color);
+            background-color: var(--card-bg);
+        }
+
+        .banner-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .profile {
+            text-align: center;
+            margin-top: -44px;
+            margin-bottom: 24px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .logo-img {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-color);
+            object-fit: cover;
+            background-color: var(--card-bg);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+            margin-bottom: 12px;
+        }
+
+        .brand-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .tagline {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .badge {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 3px 10px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background-color: rgba(212, 175, 55, 0.1);
+            color: var(--accent-color);
+            border: 1px solid var(--accent-color);
+            border-radius: 4px;
+        }
+
+        .links-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .link-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 14px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: all 0.2s ease;
+        }
+
+        .link-card:hover {
+            background-color: var(--card-hover);
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .link-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .arrow {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            transition: transform 0.2s ease;
+        }
+
+        .link-card:hover .arrow {
+            color: var(--accent-color);
+            transform: translateX(4px);
+        }
+
+        .section-header {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent-color);
+        }
+
+        .catalogue-grid {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .item-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Horizontal Scroll Carousel */
+        .product-scroll-container {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            gap: 8px;
+            padding: 10px;
+            background-color: #0F1218;
+            border-bottom: 1px solid var(--border-color);
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-color) var(--card-bg);
+        }
+
+        .product-scroll-container::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .product-scroll-container::-webkit-scrollbar-thumb {
+            background-color: var(--accent-color);
+            border-radius: 3px;
+        }
+
+        .product-img {
+            flex: 0 0 100%;
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            scroll-snap-align: center;
+            border-radius: 6px;
+            background-color: #1A1F2B;
+        }
+
+        .item-details {
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .item-price {
+            color: var(--accent-color);
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .item-desc {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .order-btn {
+            margin-top: 8px;
+            display: block;
+            text-align: center;
+            padding: 10px;
+            background-color: transparent;
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .order-btn:hover {
+            background-color: var(--accent-color);
+            color: #000;
+        }
+
+        /* Custom Order Card (Bottom highlight) */
+        .custom-card {
+            background-color: #1A1E29;
+            border: 1px dashed var(--accent-color);
+        }
+
+        .footer {
+            margin-top: auto;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- Header Banner -->
+        <div class="banner-container">
+            <img src="banner.jpg" alt="Kaalam Banner" class="banner-img" onerror="this.style.display='none'">
+        </div>
+
+        <!-- Profile Section -->
+        <div class="profile">
+            <img src="logo.jpg" alt="Kaalam Logo" class="logo-img" onerror="this.src='https://via.placeholder.com/150/141820/D4AF37?text=K'">
+            <h1 class="brand-title">KAALAM</h1>
+            <p class="tagline">Independent Watchmaking & Custom 3D Printing</p>
+            <span class="badge">📍 Tamil Nadu, India</span>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="links-group">
+            <a href="https://ig.me/m/kaalamwatches" class="link-card" target="_blank">
+                <div class="link-content">
+                    <span>💬</span>
+                    <span>DM on Instagram for Orders</span>
+                </div>
+                <span class="arrow">→</span>
+            </a>
+
+            <a href="https://instagram.com/kaalamwatches" class="link-card" target="_blank">
+                <div class="link-content">
+                    <span>⌚</span>
+                    <span>Kaalam Prototype Gallery</span>
+                </div>
+                <span class="arrow">→</span>
+            </a>
+        </div>
+
+        <!-- Catalogue Header -->
+        <div class="section-header">
+            <span class="section-title">3D Printing Catalogue</span>
+            <span style="font-size: 0.72rem; color: var(--text-secondary);">Swipe photos ➔</span>
+        </div>
+
+        <div class="catalogue-grid">
+            
+            <!-- PRODUCT FOLDER 1 -->
+            <div class="item-card">
+                <div class="product-scroll-container">
+                    <img src="products/1/1.webp" alt="Single Watch Stand View 1" class="product-img" onerror="this.src='https://via.placeholder.com/400x200/1A1F2B/D4AF37?text=Product+1+-+Image+1'">
+                    <img src="products/1/2.webp" alt="Single Watch Stand View 2" class="product-img" onerror="this.src='https://via.placeholder.com/400x200/1A1F2B/D4AF37?text=Product+1+-+Image+2'">
+                </div>
+                <div class="item-details">
+                    <div class="item-header">
+                        <span class="item-title">Single Watch Desktop Stand</span>
+                    </div>
+                    <p class="item-desc">Minimalist, weighted desktop watch display. Keeps watch strap elevated and scratch-free.</p>
+                    <a href="https://ig.me/m/kaalamwatches?text=Hi,%20I%20want%20to%20inquire/order%20the%20Single%20Watch%20Stand" class="order-btn" target="_blank">DM for Price & Inquire</a>
+                </div>
+            </div>
+
+            <!-- PRODUCT FOLDER 2 -->
+            <div class="item-card">
+                <div class="product-scroll-container">
+                    <img src="products/2/1.webp" alt="Modular Valet Tray View 1" class="product-img" onerror="this.src='https://via.placeholder.com/400x200/1A1F2B/D4AF37?text=Product+2+-+Image+1'">
+                    <img src="products/2/2.webp" alt="Modular Valet Tray View 2" class="product-img" onerror="this.src='https://via.placeholder.com/400x200/1A1F2B/D4AF37?text=Product+2+-+Image+2'">
+                </div>
+                <div class="item-details">
+                    <div class="item-header">
+                        <span class="item-title">Modular EDC Valet Tray</span>
+                    </div>
+                    <p class="item-desc">Structured compartments for watches, strap tools, and daily carry items. High-density PLA+ finish.</p>
+                    <a href="https://ig.me/m/kaalamwatches?text=Hi,%20I%20want%20to%20inquire/order%20the%20Valet%20Tray" class="order-btn" target="_blank">DM for Price & Inquire</a>
+                </div>
+            </div>
+
+            <!-- PRODUCT FOLDER 3 -->
+            <div class="item-card">
+                <div class="product-scroll-container">
+                    <img src="products/3/1.webp" alt="Watch Case Prototype View 1" class="product-img" onerror="this.src='https://via.placeholder.com/400x200/1A1F2B/D4AF37?text=Product+3+-+Image+1'">
+                    <img src="products/3/2.webp" alt="Watch Case Prototype View 2" class="product-img" onerror="this.src='https://via.placeholder.com/400x200/1A1F2B/D4AF37?text=Product+3+-+Image+2'">
+                </div>
+                <div class="item-details">
+                    <div class="item-header">
+                        <span class="item-title">Faceted Watch Case Prototype</span>
+                    </div>
+                    <p class="item-desc">38mm unibody watch case prototype printed at 0.2mm precision. High structural strength.</p>
+                    <a href="https://ig.me/m/kaalamwatches?text=Hi,%20I%20want%20to%20inquire%20about%20the%20Watch%20Case%20Prototype" class="order-btn" target="_blank">DM for Price & Inquire</a>
+                </div>
