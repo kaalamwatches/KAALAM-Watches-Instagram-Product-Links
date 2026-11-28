@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase-config.js';
+import initializeCommerceAdmin from './admin-commerce.js';
 
 const loginPanel = document.querySelector('#login-panel');
 const loginForm = document.querySelector('#login-form');
@@ -30,11 +31,36 @@ const cropZoomValue = document.querySelector('#crop-zoom-value');
 const cropQueueCount = document.querySelector('#crop-queue-count');
 const cropStatus = document.querySelector('#crop-status');
 const cropConfirmButton = document.querySelector('#crop-confirm');
+const productMetricFields = [
+    'material_grams',
+    'material_rate',
+    'print_hours',
+    'machine_rate',
+    'electricity_kwh',
+    'electricity_rate',
+    'labor_hours',
+    'labor_rate',
+    'maintenance_cost',
+    'overhead_percent',
+    'markup_percent',
+    'shipping_cost'
+];
+const productRateFields = [
+    'material_rate',
+    'machine_rate',
+    'electricity_rate',
+    'labor_rate',
+    'maintenance_cost',
+    'overhead_percent',
+    'markup_percent',
+    'shipping_cost'
+];
 
 let client;
 let currentUser;
 let products = [];
 let editingProductId = null;
+let productRateDefaults = Object.fromEntries(productRateFields.map((field) => [field, 0]));
 let galleryItems = [];
 let cropQueue = [];
 let currentCropTask = null;
@@ -85,6 +111,13 @@ function showDashboard() {
     setStatus(pageStatus, '');
 }
 
+function applyProductRateDefaults(values = productRateDefaults) {
+    productRateFields.forEach((field) => {
+        const input = productForm.elements.namedItem(field);
+        input.value = String(values[field] ?? 0);
+    });
+}
+
 async function verifyAdministrator(user) {
     const { data, error } = await client
         .from('admin_users')
@@ -102,10 +135,11 @@ async function verifyAdministrator(user) {
     currentUser = user;
     showDashboard();
     try {
+        await initializeCommerceAdmin(client, user);
         await loadProducts();
     } catch (loadError) {
-        console.error('Unable to load products for this administrator.', loadError);
-        setStatus(pageStatus, `Could not load products: ${loadError.message}`, true);
+        console.error('Unable to load admin data for this administrator.', loadError);
+        setStatus(pageStatus, `Could not load admin data: ${loadError.message}`, true);
     }
     return true;
 }
@@ -114,7 +148,7 @@ async function loadProducts() {
     setStatus(pageStatus, 'Loading products...');
     const { data, error } = await client
         .from('products')
-        .select('id, title, description, images, sort_order')
+        .select('id, title, description, images, sort_order, material_grams, material_rate, print_hours, machine_rate, electricity_kwh, electricity_rate, labor_hours, labor_rate, maintenance_cost, overhead_percent, markup_percent, shipping_cost')
         .order('sort_order', { ascending: true });
 
     if (error) throw error;
@@ -574,6 +608,7 @@ function resetForm() {
     galleryItems = [];
     editingProductId = null;
     productForm.reset();
+    applyProductRateDefaults();
     renderGallery();
     formHeading.textContent = 'Add a product';
     formSubheading.textContent = 'Add the details customers need to know.';
@@ -597,6 +632,10 @@ function startEditing(product) {
     }));
     titleInput.value = product.title;
     descriptionInput.value = product.description;
+    productMetricFields.forEach((field) => {
+        const input = productForm.elements.namedItem(field);
+        input.value = String(product[field] ?? 0);
+    });
     imagesInput.value = '';
     renderGallery();
     formHeading.textContent = 'Edit product';
@@ -681,7 +720,29 @@ async function deleteProduct(product, button) {
         }
 
         const remainingImages = new Set(remainingProducts.flatMap((item) => item.images));
-        const pathsToRemove = getStoredMediaPaths(product.images.filter((image) => !remainingImages.has(image)));
+        const unsharedImages = product.images.filter((image) => !remainingImages.has(image));
+        let referencedMedia = new Set();
+        if (unsharedImages.length > 0) {
+            try {
+                const [orderReferences, invoiceReferences] = await Promise.all([
+                    client.from('order_items').select('thumbnail_url').in('thumbnail_url', unsharedImages),
+                    client.from('invoice_items').select('thumbnail_url').in('thumbnail_url', unsharedImages)
+                ]);
+                if (orderReferences.error) throw orderReferences.error;
+                if (invoiceReferences.error) throw invoiceReferences.error;
+                referencedMedia = new Set([
+                    ...orderReferences.data.map((item) => item.thumbnail_url),
+                    ...invoiceReferences.data.map((item) => item.thumbnail_url)
+                ]);
+            } catch (referenceError) {
+                console.error('Product was deleted, but referenced media could not be checked.', referenceError);
+                setStatus(pageStatus, `Product deleted, but stored media was retained because order references could not be checked: ${referenceError.message}`, true);
+                return;
+            }
+        }
+        const pathsToRemove = getStoredMediaPaths(
+            unsharedImages.filter((image) => !referencedMedia.has(image))
+        );
         try {
             if (pathsToRemove.length > 0) {
                 const { error: storageError } = await client.storage.from('product-images').remove(pathsToRemove);
@@ -757,6 +818,14 @@ async function saveProduct(event) {
     try {
         if (!title || !description) throw new Error('Enter a product title and description.');
         if (galleryItems.length === 0) throw new Error('Add at least one photo to the carousel.');
+        const metrics = {};
+        productMetricFields.forEach((field) => {
+            const value = Number(productForm.elements.namedItem(field).value);
+            if (!Number.isFinite(value) || value < 0 || (['overhead_percent', 'markup_percent'].includes(field) && value > 1000)) {
+                throw new Error(`Enter a valid non-negative value for ${field.replaceAll('_', ' ')}.`);
+            }
+            metrics[field] = value;
+        });
         const existingProduct = products.find((product) => product.id === editingProductId);
 
         saveButton.disabled = true;
@@ -766,7 +835,7 @@ async function saveProduct(event) {
         const sortOrder = existingProduct
             ? existingProduct.sort_order
             : products.reduce((highest, product) => Math.max(highest, product.sort_order), -1) + 1;
-        const values = { title, description, images, sort_order: sortOrder };
+        const values = { title, description, images, sort_order: sortOrder, ...metrics };
 
         const result = existingProduct
             ? await client.from('products').update(values).eq('id', existingProduct.id)
@@ -781,6 +850,7 @@ async function saveProduct(event) {
             setStatus(pageStatus, `Product was saved, but the product list could not be refreshed: ${loadError.message}`, true);
             return;
         }
+
         setStatus(pageStatus, existingProduct ? 'Product updated.' : 'Product added.', false, true);
     } catch (error) {
         console.error('Unable to save product.', error);
@@ -790,6 +860,11 @@ async function saveProduct(event) {
         saveButton.textContent = editingProductId ? 'Save changes' : 'Add product';
     }
 }
+
+document.addEventListener('kaalam:pricing-updated', (event) => {
+    productRateDefaults = event.detail;
+    if (!editingProductId) applyProductRateDefaults();
+});
 
 async function initialize() {
     if (!isSupabaseConfigured) {

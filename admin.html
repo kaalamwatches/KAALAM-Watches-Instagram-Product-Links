@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Product Admin | KAALAM</title>
+    <title>Store &amp; Workshop Admin | KAALAM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -113,6 +113,8 @@
         }
         .status.error { border-color: rgba(255, 142, 142, 0.35); color: var(--error); }
         .status.success { border-color: rgba(142, 211, 162, 0.35); color: var(--success); }
+        .page-status.error, .form-status.error { color: var(--error); }
+        .form-status.success { color: var(--success); }
 
         .intro {
             display: flex;
@@ -304,6 +306,59 @@
         .editor-actions { display: flex; gap: 8px; margin-top: 18px; }
         .editor-actions .button-primary { flex: 1; }
         .form-status { min-height: 1.2em; margin: 10px 0 0; color: var(--muted); font-size: 0.76rem; line-height: 1.4; }
+        .metric-fieldset { min-width: 0; margin: 18px 0 5px; padding: 10px 12px 12px; border: 1px solid var(--border); border-radius: 9px; }
+        .metric-fieldset legend { padding: 0 6px; color: var(--accent); font-size: 0.76rem; font-weight: 700; }
+        .admin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
+        .admin-tab { min-width: 108px; }
+        .admin-tab[aria-current="page"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .admin-view { margin-top: 16px; }
+        .commerce-columns { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; gap: 18px; }
+        .commerce-stack { display: grid; gap: 16px; }
+        .commerce-panel { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: rgba(20, 24, 32, 0.94); }
+        .commerce-panel > .panel-header { padding: 18px; }
+        .commerce-content { padding: 16px 18px 18px; }
+        .commerce-content h3 { margin: 19px 0 8px; font-size: 0.9rem; }
+        .commerce-content h3:first-child { margin-top: 0; }
+        .commerce-content label { margin-top: 10px; }
+        .commerce-content input:not([type="checkbox"]):not([type="radio"]), .commerce-content textarea, .commerce-content select {
+            display: block; width: 100%; min-height: 40px; padding: 9px 10px;
+            border: 1px solid var(--border); border-radius: 8px; background: var(--surface-input);
+            color: var(--text); font: inherit; font-size: 0.8rem;
+        }
+        .commerce-content input[type="checkbox"], .commerce-content input[type="radio"] { display: inline-block; width: auto; min-height: 0; padding: 0; accent-color: var(--accent); }
+        .commerce-content textarea { min-height: 76px; resize: vertical; }
+        .commerce-content input[readonly] { color: var(--muted); }
+        .commerce-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+        .commerce-form-grid .wide { grid-column: 1 / -1; }
+        .commerce-form .button { margin-top: 13px; }
+        .commerce-list { display: grid; gap: 7px; }
+        .commerce-empty { padding: 24px 12px; color: var(--muted); font-size: 0.82rem; text-align: center; }
+        .order-list-button { display: grid; width: 100%; gap: 5px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-input); color: var(--text); text-align: left; cursor: pointer; }
+        .order-list-button:hover, .order-list-button.is-active { border-color: var(--accent); background: var(--accent-soft); }
+        .order-list-top, .order-list-meta, .detail-heading, .invoice-row, .setting-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .order-list-top strong, .detail-heading h2 { font-size: 0.88rem; }
+        .order-list-meta, .commerce-muted { color: var(--muted); font-size: 0.73rem; }
+        .order-status { color: var(--accent); text-transform: capitalize; }
+        .detail-heading { padding: 0 0 13px; border-bottom: 1px solid var(--border); }
+        .detail-heading h2 { margin: 0; }
+        .detail-total { margin: 12px 0; color: var(--accent); font-weight: 700; }
+        .commerce-item { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+        .commerce-item:last-child { border-bottom: 0; }
+        .commerce-item-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .commerce-item-heading strong { font-size: 0.82rem; }
+        .cost-breakdown { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 5px 12px; color: var(--muted); font-size: 0.71rem; }
+        .invoice-card { margin-top: 16px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-raised); }
+        .invoice-card h3 { margin-top: 0; }
+        .invoice-line { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 0.76rem; }
+        .invoice-line strong { text-align: right; }
+        .invoice-actions, .invoice-payment-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+        .invoice-payment-form label { flex: 1 1 150px; margin: 0; }
+        .invoice-payment-form .button { margin: 0; }
+        .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+        .settings-grid .wide { grid-column: 1 / -1; }
+        .section-note { margin: 4px 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+        .status.error { border-color: rgba(255, 142, 142, 0.35); color: var(--error); }
+        .status.success { border-color: rgba(142, 211, 162, 0.35); color: var(--success); }
 
         .auth-panel {
             display: grid;
@@ -328,6 +383,7 @@
             body { padding-right: 18px; padding-left: 18px; }
             .workspace { grid-template-columns: minmax(0, 1fr); }
             .editor-panel { position: static; }
+            .commerce-columns { grid-template-columns: minmax(0, 1fr); }
         }
         @media (max-width: 560px) {
             body { padding: 0 13px 36px; }
@@ -339,6 +395,8 @@
             .topbar-actions .button { min-height: 36px; padding: 7px 9px; font-size: 0.74rem; }
             .intro { align-items: flex-start; flex-direction: column; margin-top: 27px; }
             .intro > .button { width: 100%; }
+            .admin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+            .admin-tab { min-width: 0; padding: 8px 6px; font-size: 0.72rem; }
             .summary { gap: 8px; }
             .summary-card { min-height: 76px; gap: 9px; padding: 12px 10px; }
             .summary-icon { width: 34px; height: 34px; font-size: 0.95rem; }
@@ -363,6 +421,9 @@
             .auth-copy h1 { font-size: 1.55rem; }
             .crop-header { padding: 15px 16px; }
             .crop-content { padding: 16px; }
+            .commerce-content { padding: 14px; }
+            .commerce-form-grid, .settings-grid { grid-template-columns: 1fr; }
+            .commerce-form-grid .wide, .settings-grid .wide { grid-column: auto; }
         }
     </style>
 </head>
@@ -373,7 +434,7 @@
                 <span class="brand-mark" aria-hidden="true">K</span>
                 <div>
                     <div class="brand-name">KAALAM</div>
-                    <div class="brand-caption">Store management</div>
+                    <div class="brand-caption">Store &amp; workshop management</div>
                 </div>
             </div>
             <nav class="topbar-actions" aria-label="Admin navigation">
@@ -388,7 +449,7 @@
             <div class="auth-copy">
                 <p class="eyebrow">KAALAM · ADMIN</p>
                 <h1>Welcome back.</h1>
-                <p>Sign in securely to manage your product catalogue, update photos, and organize what customers see first.</p>
+                <p>Sign in securely to manage your catalogue, print orders, invoices, and workshop settings.</p>
             </div>
             <div class="auth-form">
                 <h2>Admin sign in</h2>
@@ -404,6 +465,13 @@
         </section>
 
         <div id="dashboard" hidden>
+            <nav id="admin-tabs" class="admin-tabs" aria-label="Admin sections">
+                <button class="button admin-tab" type="button" data-admin-view="products-view" aria-current="page">Products</button>
+                <button class="button admin-tab" type="button" data-admin-view="orders-view">Print Orders</button>
+                <button class="button admin-tab" type="button" data-admin-view="settings-view">Settings</button>
+            </nav>
+
+            <section id="products-view" class="admin-view">
             <section class="intro">
                 <div>
                     <p class="eyebrow">STORE MANAGEMENT</p>
@@ -451,6 +519,28 @@
                             <label for="description">Description <span class="field-hint">Required</span></label>
                             <textarea id="description" name="description" maxlength="2000" placeholder="Describe the product, its materials, and what makes it special." required></textarea>
 
+                            <fieldset class="metric-fieldset">
+                                <legend>Print preset metrics</legend>
+                                <p class="hint">Usage values are product-specific. Cost rates use the defaults saved in Settings.</p>
+                                <div class="commerce-form-grid">
+                                    <label for="material-grams">Material grams<input id="material-grams" name="material_grams" type="number" min="0" step="any" value="0"></label>
+                                    <label for="print-hours">Print hours<input id="print-hours" name="print_hours" type="number" min="0" step="any" value="0"></label>
+                                    <label for="electricity-kwh">Electricity kWh<input id="electricity-kwh" name="electricity_kwh" type="number" min="0" step="any" value="0"></label>
+                                    <label for="labor-hours">Labor hours<input id="labor-hours" name="labor_hours" type="number" min="0" step="any" value="0"></label>
+                                </div>
+                                <div class="gallery-heading"><strong>Default cost rates</strong><span>From Settings</span></div>
+                                <div class="commerce-form-grid">
+                                    <label for="material-rate">Material rate / gram<input id="material-rate" name="material_rate" type="number" min="0" step="any" value="0" readonly></label>
+                                    <label for="machine-rate">Machine rate / hour<input id="machine-rate" name="machine_rate" type="number" min="0" step="any" value="0" readonly></label>
+                                    <label for="electricity-rate">Electricity tariff / kWh<input id="electricity-rate" name="electricity_rate" type="number" min="0" step="any" value="0" readonly></label>
+                                    <label for="labor-rate">Labor rate / hour<input id="labor-rate" name="labor_rate" type="number" min="0" step="any" value="0" readonly></label>
+                                    <label for="maintenance-cost">Maintenance / print<input id="maintenance-cost" name="maintenance_cost" type="number" min="0" step="any" value="0" readonly></label>
+                                    <label for="overhead-percent">Overhead %<input id="overhead-percent" name="overhead_percent" type="number" min="0" max="1000" step="any" value="0" readonly></label>
+                                    <label for="markup-percent">Markup %<input id="markup-percent" name="markup_percent" type="number" min="0" max="1000" step="any" value="0" readonly></label>
+                                    <label for="shipping-cost">Packaging / shipping<input id="shipping-cost" name="shipping_cost" type="number" min="0" step="any" value="0" readonly></label>
+                                </div>
+                            </fieldset>
+
                             <label for="images">Product photos and videos <span class="field-hint">JPEG, PNG, WebP or MP4</span></label>
                             <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple>
                             <p class="hint" id="image-help">Photos are cropped to 3:4 before upload. MP4 videos are added directly. Select up to 8 media files (videos up to 50 MB), then arrange the carousel order below.</p>
@@ -469,6 +559,100 @@
                     </div>
                 </section>
             </div>
+            </section>
+
+            <section id="orders-view" class="admin-view" hidden>
+                <section class="intro">
+                    <div>
+                        <p class="eyebrow">WORKSHOP MANAGEMENT</p>
+                        <h1>Print Orders</h1>
+                        <p class="intro-copy">Manage customers, track print jobs, calculate product costs, and issue invoices from each order.</p>
+                    </div>
+                </section>
+                <div class="commerce-columns">
+                    <div class="commerce-stack">
+                        <section class="commerce-panel" aria-labelledby="customer-heading">
+                            <div class="panel-header"><div><h2 id="customer-heading">Add a customer</h2><p>Customer details are copied to invoices when issued.</p></div></div>
+                            <div class="commerce-content">
+                                <form id="customer-form" class="commerce-form">
+                                    <div class="commerce-form-grid">
+                                        <label>Name<input name="name" maxlength="160" required></label>
+                                        <label>Email<input name="email" type="email" maxlength="254"></label>
+                                        <label>Phone<input name="phone" maxlength="60"></label>
+                                        <label class="wide">Billing address<textarea name="address" maxlength="1000" rows="2"></textarea></label>
+                                    </div>
+                                    <button class="button button-primary" type="submit">Add customer</button>
+                                </form>
+                                <p id="customer-status" class="form-status" role="status" aria-live="polite"></p>
+                            </div>
+                        </section>
+                        <section class="commerce-panel" aria-labelledby="new-order-heading">
+                            <div class="panel-header"><div><h2 id="new-order-heading">Create a print order</h2><p>Orders receive a sequential number automatically.</p></div></div>
+                            <div class="commerce-content">
+                                <form id="order-form" class="commerce-form">
+                                    <label for="order-customer">Customer</label>
+                                    <select id="order-customer" name="customer_id"><option value="">Walk-in customer</option></select>
+                                    <div class="commerce-form-grid">
+                                        <label>Due date<input name="due_date" type="date"></label>
+                                        <label class="wide">Order notes<input name="notes" maxlength="4000" placeholder="Optional notes"></label>
+                                    </div>
+                                    <button class="button button-primary" type="submit">Create order</button>
+                                </form>
+                                <p id="order-status" class="form-status" role="status" aria-live="polite"></p>
+                            </div>
+                        </section>
+                        <section class="commerce-panel" aria-labelledby="orders-heading">
+                            <div class="panel-header"><div><h2 id="orders-heading">Print orders</h2><p>Choose an order to manage its items and invoice.</p></div></div>
+                            <div id="order-list" class="commerce-list commerce-content" aria-live="polite"></div>
+                        </section>
+                    </div>
+                    <section class="commerce-panel" aria-labelledby="order-detail-heading">
+                        <div class="panel-header"><div><h2 id="order-detail-heading">Order details</h2><p>Costing, job status, and invoice actions.</p></div></div>
+                        <div id="order-detail" class="commerce-content" aria-live="polite">
+                            <div class="commerce-empty">Select an order to review its details.</div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <section id="settings-view" class="admin-view" hidden>
+                <section class="intro">
+                    <div>
+                        <p class="eyebrow">WORKSHOP CONFIGURATION</p>
+                        <h1>Settings</h1>
+                        <p class="intro-copy">Set the business identity, invoice defaults, and print-cost rates used for new orders.</p>
+                    </div>
+                </section>
+                <section class="commerce-panel" aria-labelledby="settings-heading">
+                    <div class="panel-header"><div><h2 id="settings-heading">Printing &amp; invoice defaults</h2><p>Changes apply to new products, orders, and invoices only.</p></div></div>
+                    <div class="commerce-content">
+                        <form id="settings-form" class="commerce-form">
+                            <div class="settings-grid">
+                                <label>Currency<input name="currency" maxlength="3" required></label>
+                                <label>Default tax %<input name="tax_percent" type="number" min="0" max="100" step="any" required></label>
+                                <label>Business name<input name="business_name" maxlength="200"></label>
+                                <label class="wide">Business address<textarea name="business_address" maxlength="1000" rows="2"></textarea></label>
+                                <label>Invoice prefix<input name="invoice_prefix" maxlength="12" pattern="[A-Za-z0-9-]+" required></label>
+                            </div>
+                            <h3>Default per-job rates</h3>
+                            <p class="section-note">Rate units and values are used to prefill new product presets and print-order items.</p>
+                            <div class="settings-grid">
+                                <label>Material rate / gram<input name="material_rate" type="number" min="0" step="any" required></label>
+                                <label>Machine rate / hour<input name="machine_rate" type="number" min="0" step="any" required></label>
+                                <label>Electricity tariff / kWh<input name="electricity_rate" type="number" min="0" step="any" required></label>
+                                <label>Labor rate / hour<input name="labor_rate" type="number" min="0" step="any" required></label>
+                                <label>Maintenance / print<input name="maintenance_cost" type="number" min="0" step="any" required></label>
+                                <label>Overhead %<input name="overhead_percent" type="number" min="0" max="1000" step="any" required></label>
+                                <label>Markup %<input name="markup_percent" type="number" min="0" max="1000" step="any" required></label>
+                                <label>Packaging / shipping<input name="shipping_cost" type="number" min="0" step="any" required></label>
+                                <label class="wide">Average printer power while printing (W)<input name="printer_power_watts" type="number" min="0.1" step="any" required></label>
+                            </div>
+                            <div class="setting-inline"><button class="button button-primary" type="submit">Save settings</button><span class="commerce-muted">Signed-in admin: <strong id="admin-account-email">—</strong></span></div>
+                        </form>
+                        <p id="settings-status" class="form-status" role="status" aria-live="polite"></p>
+                    </div>
+                </section>
+            </section>
         </div>
 
         <dialog id="crop-dialog" class="crop-dialog" aria-labelledby="crop-dialog-heading">
@@ -501,6 +685,6 @@
             </div>
         </dialog>
     </main>
-    <script type="module" src="admin.js?v=2026-11-mp4-bucket"></script>
+    <script type="module" src="admin.js?v=2026-11-commerce"></script>
 </body>
 </html>

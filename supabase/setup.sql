@@ -19,21 +19,53 @@ create table if not exists public.products (
     description text not null check (char_length(description) between 1 and 2000),
     images text[] not null default '{}',
     sort_order integer not null default 0,
+    material_grams numeric(12, 3) not null default 0,
+    material_rate numeric(12, 4) not null default 0,
+    print_hours numeric(12, 3) not null default 0,
+    machine_rate numeric(12, 4) not null default 0,
+    electricity_kwh numeric(12, 4) not null default 0,
+    electricity_rate numeric(12, 4) not null default 0,
+    labor_hours numeric(12, 3) not null default 0,
+    labor_rate numeric(12, 4) not null default 0,
+    maintenance_cost numeric(12, 2) not null default 0,
+    overhead_percent numeric(7, 3) not null default 0,
+    markup_percent numeric(7, 3) not null default 0,
+    shipping_cost numeric(12, 2) not null default 0,
     created_at timestamptz not null default now(),
-    constraint products_require_images check (cardinality(images) > 0)
+    constraint products_require_images check (cardinality(images) > 0),
+    constraint products_print_metrics_nonnegative check (
+        material_grams >= 0 and material_rate >= 0 and print_hours >= 0 and machine_rate >= 0
+        and electricity_kwh >= 0 and electricity_rate >= 0 and labor_hours >= 0 and labor_rate >= 0
+        and maintenance_cost >= 0 and overhead_percent between 0 and 1000
+        and markup_percent between 0 and 1000 and shipping_cost >= 0
+    )
 );
 
 alter table public.products enable row level security;
 revoke all on public.products from public, anon, authenticated;
-grant select on public.products to anon, authenticated;
-grant insert, update, delete on public.products to authenticated;
+grant select (id, title, description, images, sort_order, created_at) on public.products to anon;
+grant select, insert, update, delete on public.products to authenticated;
 
 drop policy if exists "Products are publicly readable" on public.products;
-create policy "Products are publicly readable"
+drop policy if exists "Products are readable by storefront visitors" on public.products;
+create policy "Products are readable by storefront visitors"
     on public.products
     for select
-    to anon, authenticated
+    to anon
     using (true);
+
+drop policy if exists "Admins can read products" on public.products;
+create policy "Admins can read products"
+    on public.products
+    for select
+    to authenticated
+    using (
+        exists (
+            select 1
+            from public.admin_users
+            where admin_users.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists "Admins can add products" on public.products;
 create policy "Admins can add products"
