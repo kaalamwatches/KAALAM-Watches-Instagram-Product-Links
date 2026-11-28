@@ -340,6 +340,81 @@
             letter-spacing: 0;
         }
 
+        .inquiry-dialog {
+            width: min(440px, calc(100vw - 32px));
+            max-width: none;
+            margin: auto;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .inquiry-dialog::backdrop {
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(3px);
+        }
+
+        .inquiry-dialog h2 {
+            margin-bottom: 8px;
+            color: var(--accent-color);
+            font-size: 1.15rem;
+        }
+
+        .inquiry-dialog p {
+            margin-bottom: 14px;
+            color: var(--text-secondary);
+            font-size: 0.86rem;
+            line-height: 1.5;
+        }
+
+        .inquiry-message-preview {
+            width: 100%;
+            min-height: 88px;
+            margin-bottom: 18px;
+            padding: 11px;
+            resize: vertical;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+
+        .inquiry-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .inquiry-dialog-actions button,
+        .inquiry-dialog-actions a {
+            display: inline-flex;
+            min-height: 42px;
+            align-items: center;
+            justify-content: center;
+            padding: 0 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-primary);
+            font: inherit;
+            font-size: 0.82rem;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .inquiry-dialog-actions .inquiry-continue {
+            border-color: var(--accent-color);
+            background: var(--accent-color);
+            color: #111318;
+            font-weight: 700;
+        }
+
         @media (min-width: 700px) {
             body {
                 padding: 38px 28px 56px;
@@ -519,6 +594,15 @@
         </div>
     </div>
 
-    <script type="module" src="catalogue.js?v=2026-11-enquire-to-buy"></script>
+    <dialog id="inquiry-dialog" class="inquiry-dialog" aria-labelledby="inquiry-dialog-title">
+        <h2 id="inquiry-dialog-title">Your enquiry is ready</h2>
+        <p id="inquiry-dialog-status" role="status" aria-live="polite"></p>
+        <textarea id="inquiry-message-preview" class="inquiry-message-preview" readonly aria-label="Enquiry message"></textarea>
+        <div class="inquiry-dialog-actions">
+            <button id="inquiry-close" type="button">Close</button>
+            <a id="inquiry-continue" class="inquiry-continue" target="_blank" rel="noopener noreferrer">Continue to Instagram</a>
+        </div>
+    </dialog>
+    <script type="module" src="catalogue.js?v=2026-11-instagram-copy-3"></script>
 </body>
 </html>

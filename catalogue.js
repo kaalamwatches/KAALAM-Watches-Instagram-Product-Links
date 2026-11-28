@@ -29,6 +29,11 @@ const fallbackProducts = [
 
 const catalogue = document.querySelector('#catalogue');
 const status = document.querySelector('#catalogue-status');
+const inquiryDialog = document.querySelector('#inquiry-dialog');
+const inquiryDialogStatus = document.querySelector('#inquiry-dialog-status');
+const inquiryMessagePreview = document.querySelector('#inquiry-message-preview');
+const inquiryContinue = document.querySelector('#inquiry-continue');
+const inquiryClose = document.querySelector('#inquiry-close');
 
 function isVideoSource(source) {
     try {
@@ -46,18 +51,53 @@ function getProductPageUrl(productId) {
 }
 
 function getInquiryMessage(product, productUrl) {
-    const imageSource = product.images.find((source) => !isVideoSource(source));
-    const mediaSource = imageSource || product.images[0];
-    const mediaLabel = imageSource ? 'Product photo' : 'Product video';
-    const mediaUrl = mediaSource ? new URL(mediaSource, window.location.href).href : '';
-
-    return [
-        `Hi KAALAM, I'm interested in ${product.title}.`,
-        'Could you please share the price, availability, and details?',
-        `Product page: ${productUrl}`,
-        mediaUrl ? `${mediaLabel}: ${mediaUrl}` : ''
-    ].filter(Boolean).join('\n');
+    return `Like to buy this product: ${product.title}\nProduct page: ${productUrl}`;
 }
+
+function copyTextFallback(text) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const copied = document.execCommand('copy');
+    textarea.remove();
+    return copied;
+}
+
+async function copyInquiryMessage(message) {
+    try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+            if (!copyTextFallback(message)) throw new Error('Clipboard access is unavailable.');
+        } else {
+            await navigator.clipboard.writeText(message);
+        }
+        return true;
+    } catch (error) {
+        console.error('Unable to copy the Instagram enquiry message.', error);
+        try {
+            return copyTextFallback(message);
+        } catch (fallbackError) {
+            console.error('Unable to copy the Instagram enquiry message.', fallbackError);
+            return false;
+        }
+    }
+}
+
+function showInquiryDialog(message, instagramUrl, copied) {
+    inquiryDialogStatus.textContent = copied
+        ? 'Copied to your clipboard. Paste it into the Instagram message box, then tap Send.'
+        : 'It could not be copied automatically. Select the message below to copy it, then paste it into Instagram.';
+    inquiryMessagePreview.value = message;
+    inquiryMessagePreview.setSelectionRange(0, 0);
+    inquiryMessagePreview.scrollTop = 0;
+    inquiryContinue.href = instagramUrl;
+    inquiryDialog.showModal();
+}
+
+inquiryClose.addEventListener('click', () => inquiryDialog.close());
 
 function createCarousel(container, card, title) {
     const images = Array.from(container.querySelectorAll('.product-img'));
@@ -220,9 +260,15 @@ function renderProducts(products) {
         const orderLink = document.createElement('a');
         orderLink.className = 'order-btn';
         const productUrl = getProductPageUrl(product.id);
-        orderLink.href = `https://ig.me/m/kaalamwatches?text=${encodeURIComponent(getInquiryMessage(product, productUrl))}`;
+        const inquiryMessage = getInquiryMessage(product, productUrl);
+        orderLink.href = `https://ig.me/m/kaalamwatches?text=${encodeURIComponent(inquiryMessage)}`;
         orderLink.target = '_blank';
         orderLink.rel = 'noopener noreferrer';
+        orderLink.addEventListener('click', async (event) => {
+            event.preventDefault();
+            const copied = await copyInquiryMessage(inquiryMessage);
+            showInquiryDialog(inquiryMessage, orderLink.href, copied);
+        });
         const orderCopy = document.createElement('span');
         orderCopy.className = 'order-btn-copy';
         const orderTitle = document.createElement('span');
