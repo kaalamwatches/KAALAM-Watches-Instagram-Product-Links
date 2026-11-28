@@ -386,7 +386,7 @@ function createOrderItemForm(order) {
             fields[key].value = String(product?.[key] ?? 0);
         });
         RATE_FIELDS.forEach(([key]) => {
-            fields[key].value = String(product?.[key] ?? settings[key]);
+            fields[key].value = String(settings[key]);
         });
         updateElectricity();
     });

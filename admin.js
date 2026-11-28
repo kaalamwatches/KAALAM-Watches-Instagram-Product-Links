@@ -61,6 +61,7 @@ let currentUser;
 let products = [];
 let editingProductId = null;
 let productRateDefaults = Object.fromEntries(productRateFields.map((field) => [field, 0]));
+let printerPowerWatts = 100;
 let galleryItems = [];
 let cropQueue = [];
 let currentCropTask = null;
@@ -116,6 +117,43 @@ function applyProductRateDefaults(values = productRateDefaults) {
         const input = productForm.elements.namedItem(field);
         input.value = String(values[field] ?? 0);
     });
+    productForm.elements.namedItem('printer_power_watts').value = String(values.printer_power_watts ?? printerPowerWatts);
+}
+
+function getDurationControls(field) {
+    return {
+        hours: document.querySelector(`#${field.replace('_', '-')}`),
+        minutes: document.querySelector(`#${field.replace('_', '-')}-minutes`)
+    };
+}
+
+function syncDurationField(field) {
+    const controls = getDurationControls(field);
+    const hours = Number(controls.hours.value || 0);
+    const minutes = Number(controls.minutes.value || 0);
+    const totalHours = hours + minutes / 60;
+    productForm.elements.namedItem(field).value = String(Number(totalHours.toFixed(3)));
+}
+
+function setDurationField(field, value) {
+    const totalMinutes = Math.round(Number(value || 0) * 60);
+    const controls = getDurationControls(field);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const minuteValue = String(minutes);
+
+    controls.hours.value = String(hours);
+    if (!Array.from(controls.minutes.options).some((option) => option.value === minuteValue)) {
+        controls.minutes.add(new Option(`${minuteValue.padStart(2, '0')} min`, minuteValue));
+    }
+    controls.minutes.value = minuteValue;
+    syncDurationField(field);
+}
+
+function updateProductElectricity() {
+    const printHours = Number(productForm.elements.namedItem('print_hours').value || 0);
+    const electricityKwh = printHours * printerPowerWatts / 1000;
+    productForm.elements.namedItem('electricity_kwh').value = String(Math.round(electricityKwh * 10000) / 10000);
 }
 
 async function verifyAdministrator(user) {
@@ -608,7 +646,10 @@ function resetForm() {
     galleryItems = [];
     editingProductId = null;
     productForm.reset();
+    setDurationField('print_hours', 0);
+    setDurationField('labor_hours', 0);
     applyProductRateDefaults();
+    updateProductElectricity();
     renderGallery();
     formHeading.textContent = 'Add a product';
     formSubheading.textContent = 'Add the details customers need to know.';
@@ -636,6 +677,10 @@ function startEditing(product) {
         const input = productForm.elements.namedItem(field);
         input.value = String(product[field] ?? 0);
     });
+    applyProductRateDefaults();
+    setDurationField('print_hours', product.print_hours ?? 0);
+    setDurationField('labor_hours', product.labor_hours ?? 0);
+    updateProductElectricity();
     imagesInput.value = '';
     renderGallery();
     formHeading.textContent = 'Edit product';
@@ -818,6 +863,9 @@ async function saveProduct(event) {
     try {
         if (!title || !description) throw new Error('Enter a product title and description.');
         if (galleryItems.length === 0) throw new Error('Add at least one photo to the carousel.');
+        syncDurationField('print_hours');
+        syncDurationField('labor_hours');
+        updateProductElectricity();
         const metrics = {};
         productMetricFields.forEach((field) => {
             const value = Number(productForm.elements.namedItem(field).value);
@@ -863,7 +911,9 @@ async function saveProduct(event) {
 
 document.addEventListener('kaalam:pricing-updated', (event) => {
     productRateDefaults = event.detail;
-    if (!editingProductId) applyProductRateDefaults();
+    printerPowerWatts = Number(event.detail.printer_power_watts);
+    applyProductRateDefaults();
+    updateProductElectricity();
 });
 
 async function initialize() {
@@ -926,6 +976,15 @@ signOutButton.addEventListener('click', async () => {
 });
 
 productForm.addEventListener('submit', saveProduct);
+['print_hours', 'labor_hours'].forEach((field) => {
+    const controls = getDurationControls(field);
+    const updateDuration = () => {
+        syncDurationField(field);
+        if (field === 'print_hours') updateProductElectricity();
+    };
+    controls.hours.addEventListener('input', updateDuration);
+    controls.minutes.addEventListener('change', updateDuration);
+});
 imagesInput.addEventListener('change', onMediaFilesSelected);
 cropZoomInput.addEventListener('input', updateCropZoom);
 cropConfirmButton.addEventListener('click', confirmCrop);
