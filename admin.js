@@ -20,7 +20,7 @@ const formMode = document.querySelector('#form-mode');
 const cancelEditButton = document.querySelector('#cancel-edit');
 const signOutButton = document.querySelector('#sign-out');
 const productCount = document.querySelector('#product-count');
-const photoCount = document.querySelector('#photo-count');
+const mediaCount = document.querySelector('#media-count');
 const cropDialog = document.querySelector('#crop-dialog');
 const cropDialogHeading = document.querySelector('#crop-dialog-heading');
 const cropCanvas = document.querySelector('#crop-canvas');
@@ -50,7 +50,20 @@ const cropHeight = 400;
 const outputWidth = 900;
 const outputHeight = 1200;
 const maxImageSize = 8 * 1024 * 1024;
+const maxVideoSize = 50 * 1024 * 1024;
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+function isVideoSource(source) {
+    try {
+        return /\.mp4$/i.test(new URL(source, window.location.href).pathname);
+    } catch {
+        return false;
+    }
+}
+
+function isVideoFile(file) {
+    return file.type === 'video/mp4';
+}
 
 function setStatus(element, message, isError = false, isSuccess = false) {
     element.textContent = message;
@@ -113,7 +126,7 @@ async function loadProducts() {
 function renderProductList() {
     productList.replaceChildren();
     productCount.textContent = String(products.length);
-    photoCount.textContent = String(products.reduce((total, product) => total + product.images.length, 0));
+    mediaCount.textContent = String(products.reduce((total, product) => total + product.images.length, 0));
 
     if (products.length === 0) {
         const empty = document.createElement('div');
@@ -141,15 +154,23 @@ function renderProductList() {
 
         let thumbnail;
         if (product.images.length > 0) {
-            thumbnail = document.createElement('img');
+            const isVideo = isVideoSource(product.images[0]);
+            thumbnail = document.createElement(isVideo ? 'video' : 'img');
             thumbnail.className = 'product-thumb';
             thumbnail.src = product.images[0];
-            thumbnail.alt = `${product.title} thumbnail`;
-            thumbnail.loading = 'lazy';
+            if (isVideo) {
+                thumbnail.muted = true;
+                thumbnail.playsInline = true;
+                thumbnail.preload = 'metadata';
+                thumbnail.setAttribute('aria-label', `${product.title} video thumbnail`);
+            } else {
+                thumbnail.alt = `${product.title} thumbnail`;
+                thumbnail.loading = 'lazy';
+            }
             thumbnail.addEventListener('error', () => {
                 const placeholder = document.createElement('span');
                 placeholder.className = 'product-thumb product-thumb-placeholder';
-                placeholder.setAttribute('aria-label', 'Product image unavailable');
+                placeholder.setAttribute('aria-label', 'Product media unavailable');
                 placeholder.textContent = '◇';
                 thumbnail.replaceWith(placeholder);
             }, { once: true });
@@ -169,7 +190,7 @@ function renderProductList() {
         const meta = document.createElement('div');
         meta.className = 'product-meta';
         const imageCount = document.createElement('span');
-        imageCount.textContent = `${product.images.length} ${product.images.length === 1 ? 'photo' : 'photos'}`;
+        imageCount.textContent = `${product.images.length} ${product.images.length === 1 ? 'item' : 'items'}`;
         meta.appendChild(imageCount);
         info.append(name, meta);
 
@@ -225,7 +246,7 @@ function renderGallery() {
     if (galleryItems.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'gallery-empty';
-        empty.textContent = 'No photos yet. Choose images above to start your carousel.';
+        empty.textContent = 'No media yet. Choose photos or videos above to start your carousel.';
         imageGallery.appendChild(empty);
         return;
     }
@@ -239,20 +260,28 @@ function renderGallery() {
         position.textContent = String(index + 1).padStart(2, '0');
         position.setAttribute('aria-label', `Carousel position ${index + 1}`);
 
-        const thumbnail = document.createElement('img');
+        const isVideo = item.kind === 'video';
+        const thumbnail = document.createElement(isVideo ? 'video' : 'img');
         thumbnail.className = 'gallery-thumb';
         thumbnail.src = item.previewUrl;
-        thumbnail.alt = `Photo ${index + 1} preview`;
-        thumbnail.loading = 'lazy';
+        if (isVideo) {
+            thumbnail.muted = true;
+            thumbnail.playsInline = true;
+            thumbnail.preload = 'metadata';
+            thumbnail.setAttribute('aria-label', `Video ${index + 1} preview`);
+        } else {
+            thumbnail.alt = `Photo ${index + 1} preview`;
+            thumbnail.loading = 'lazy';
+        }
 
         const info = document.createElement('div');
         info.className = 'gallery-info';
         const name = document.createElement('span');
         name.className = 'gallery-name';
-        name.textContent = item.file ? 'Cropped photo' : `Photo ${index + 1}`;
+        name.textContent = isVideo ? 'MP4 video' : item.file ? 'Cropped photo' : `Photo ${index + 1}`;
         const ratio = document.createElement('span');
         ratio.className = 'gallery-ratio';
-        ratio.textContent = item.file ? '3:4 crop' : 'Existing photo';
+        ratio.textContent = isVideo ? 'Video' : item.file ? '3:4 crop' : 'Existing photo';
         info.append(name, ratio);
 
         const actions = document.createElement('div');
@@ -275,12 +304,15 @@ function renderGallery() {
         down.disabled = index === galleryItems.length - 1;
         down.addEventListener('click', () => moveGalleryImage(index, 1));
 
-        const crop = document.createElement('button');
-        crop.type = 'button';
-        crop.className = 'button crop-button';
-        crop.textContent = 'Crop';
-        crop.setAttribute('aria-label', `Crop photo ${index + 1} to 3 by 4`);
-        crop.addEventListener('click', () => recropGalleryImage(item));
+        if (!isVideo) {
+            const crop = document.createElement('button');
+            crop.type = 'button';
+            crop.className = 'button crop-button';
+            crop.textContent = 'Crop';
+            crop.setAttribute('aria-label', `Crop photo ${index + 1} to 3 by 4`);
+            crop.addEventListener('click', () => recropGalleryImage(item));
+            actions.appendChild(crop);
+        }
 
         const remove = document.createElement('button');
         remove.type = 'button';
@@ -289,7 +321,8 @@ function renderGallery() {
         remove.setAttribute('aria-label', `Remove photo ${index + 1}`);
         remove.addEventListener('click', () => removeGalleryImage(index));
 
-        actions.append(up, down, crop, remove);
+        actions.prepend(up, down);
+        actions.appendChild(remove);
         row.append(position, thumbnail, info, actions);
         imageGallery.appendChild(row);
     });
@@ -374,11 +407,24 @@ function openNextCrop() {
     if (cropQueue.length === 0) {
         closeCropFlow();
         renderGallery();
-        setStatus(formStatus, 'Photos are ready. Arrange their carousel order, then save.');
+        setStatus(formStatus, 'Media is ready. Arrange the carousel order, then save.');
         return;
     }
 
     currentCropTask = cropQueue.shift();
+    if (currentCropTask.kind === 'video') {
+        galleryItems.push({
+            id: crypto.randomUUID(),
+            file: currentCropTask.file,
+            source: null,
+            previewUrl: URL.createObjectURL(currentCropTask.file),
+            kind: 'video'
+        });
+        renderGallery();
+        openNextCrop();
+        return;
+    }
+
     currentCropUrl = URL.createObjectURL(currentCropTask.file);
     currentCropImage = new Image();
     cropZoom = 1;
@@ -387,7 +433,7 @@ function openNextCrop() {
     cropZoomInput.value = '1';
     updateCropZoom();
     cropDialogHeading.textContent = currentCropTask.replaceId ? 'Re-crop product photo' : 'Crop product photo';
-    cropQueueCount.textContent = `${cropQueue.length + 1} photo${cropQueue.length === 0 ? '' : 's'} remaining`;
+    cropQueueCount.textContent = `${cropQueue.length + 1} item${cropQueue.length === 0 ? '' : 's'} remaining`;
     cropConfirmButton.disabled = true;
     setStatus(cropStatus, 'Loading photo...');
 
@@ -405,12 +451,12 @@ function openNextCrop() {
 
 function startCropFlow(tasks) {
     cropQueue = tasks;
-    if (!cropDialog.open) cropDialog.showModal();
+    if (cropQueue.some((task) => task.kind !== 'video') && !cropDialog.open) cropDialog.showModal();
     openNextCrop();
 }
 
 function cancelCropFlow() {
-    closeCropFlow('Cropping cancelled. Photos already added to the list are kept.');
+    closeCropFlow('Cropping cancelled. Media already added to the list is kept.');
 }
 
 function exportCroppedPhoto() {
@@ -473,9 +519,9 @@ async function confirmCrop() {
             }
             const previous = galleryItems[index];
             if (previous.previewUrl && previous.previewUrl.startsWith('blob:')) URL.revokeObjectURL(previous.previewUrl);
-            galleryItems[index] = { ...previous, file, source: null, previewUrl };
+            galleryItems[index] = { ...previous, file, source: null, previewUrl, kind: 'image' };
         } else {
-            galleryItems.push({ id: crypto.randomUUID(), file, source: null, previewUrl });
+            galleryItems.push({ id: crypto.randomUUID(), file, source: null, previewUrl, kind: 'image' });
         }
 
         openNextCrop();
@@ -486,14 +532,18 @@ async function confirmCrop() {
     }
 }
 
-function onImageFilesSelected() {
+function onMediaFilesSelected() {
     const files = Array.from(imagesInput.files || []);
     imagesInput.value = '';
     if (files.length === 0) return;
 
     try {
         validateFiles(files);
-        startCropFlow(files.map((file) => ({ file, replaceId: null })));
+        startCropFlow(files.map((file) => ({
+            file,
+            replaceId: null,
+            kind: isVideoFile(file) ? 'video' : 'image'
+        })));
     } catch (error) {
         setStatus(formStatus, error.message, true);
     }
@@ -542,7 +592,8 @@ function startEditing(product) {
         id: crypto.randomUUID(),
         source,
         file: null,
-        previewUrl: source
+        previewUrl: source,
+        kind: isVideoSource(source) ? 'video' : 'image'
     }));
     titleInput.value = product.title;
     descriptionInput.value = product.description;
@@ -553,7 +604,7 @@ function startEditing(product) {
     formMode.textContent = '✎ Editing listing';
     saveButton.textContent = 'Save changes';
     cancelEditButton.hidden = false;
-    setStatus(formStatus, 'Use the arrows to arrange the carousel. New uploads are cropped to 3:4.');
+    setStatus(formStatus, 'Use the arrows to arrange the carousel. New photos are cropped to 3:4; MP4 videos are added directly.');
     renderProductList();
     productForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -587,7 +638,7 @@ async function moveProduct(index, direction) {
     }
 }
 
-function getStoredImagePaths(images) {
+function getStoredMediaPaths(images) {
     const projectOrigin = new URL(SUPABASE_URL).origin;
     const storagePrefix = '/storage/v1/object/public/product-images/';
 
@@ -630,7 +681,7 @@ async function deleteProduct(product, button) {
         }
 
         const remainingImages = new Set(remainingProducts.flatMap((item) => item.images));
-        const pathsToRemove = getStoredImagePaths(product.images.filter((image) => !remainingImages.has(image)));
+        const pathsToRemove = getStoredMediaPaths(product.images.filter((image) => !remainingImages.has(image)));
         try {
             if (pathsToRemove.length > 0) {
                 const { error: storageError } = await client.storage.from('product-images').remove(pathsToRemove);
@@ -638,7 +689,7 @@ async function deleteProduct(product, button) {
             }
         } catch (storageError) {
             console.error('Product was deleted, but its stored photos could not be fully removed.', storageError);
-            setStatus(pageStatus, `Product deleted, but some stored photos could not be removed: ${storageError.message}`, true);
+            setStatus(pageStatus, `Product deleted, but some stored media could not be removed: ${storageError.message}`, true);
             return;
         }
 
@@ -652,40 +703,50 @@ async function deleteProduct(product, button) {
 }
 
 function validateFiles(files) {
-    if (files.length > 8) throw new Error('Choose no more than 8 photos at a time.');
+    if (files.length > 8) throw new Error('Choose no more than 8 media files at a time.');
 
     files.forEach((file) => {
-        if (!allowedImageTypes.has(file.type)) {
-            throw new Error(`${file.name} is not a JPEG, PNG, or WebP image.`);
+        if (!allowedImageTypes.has(file.type) && !isVideoFile(file)) {
+            throw new Error(`${file.name} is not a JPEG, PNG, WebP image, or MP4 video.`);
         }
-        if (file.size > maxImageSize) {
-            throw new Error(`${file.name} is larger than 8 MB.`);
+        const maxSize = isVideoFile(file) ? maxVideoSize : maxImageSize;
+        if (file.size > maxSize) {
+            const sizeLimit = isVideoFile(file) ? '50 MB' : '8 MB';
+            throw new Error(`${file.name} is larger than ${sizeLimit}.`);
         }
     });
 }
 
-async function saveGalleryImages() {
-    const imageUrls = [];
+async function saveGalleryMedia() {
+    const mediaUrls = [];
 
     for (const item of galleryItems) {
         if (!item.file) {
-            if (!item.source) throw new Error('A carousel photo is missing its image data.');
-            imageUrls.push(item.source);
+            if (!item.source) throw new Error('A carousel item is missing its media data.');
+            mediaUrls.push(item.source);
             continue;
         }
 
-        const extension = item.file.type === 'image/png' ? 'png' : 'webp';
+        const contentType = item.kind === 'video' ? 'video/mp4' : item.file.type;
+        const extension = item.kind === 'video'
+            ? 'mp4'
+            : item.file.type === 'image/png' ? 'png' : 'webp';
         const path = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
         const { error } = await client.storage
             .from('product-images')
-            .upload(path, item.file, { contentType: item.file.type, cacheControl: '31536000', upsert: false });
+            .upload(path, item.file, { contentType, cacheControl: '31536000', upsert: false });
 
-        if (error) throw error;
+        if (error) {
+            if (item.kind === 'video' && error.message.toLowerCase().includes('mime type video/mp4 is not supported')) {
+                throw new Error('Supabase is still blocking MP4 uploads. Run supabase/enable-mp4-uploads.sql in your project SQL Editor, then try again.');
+            }
+            throw error;
+        }
         const { data } = client.storage.from('product-images').getPublicUrl(path);
-        imageUrls.push(data.publicUrl);
+        mediaUrls.push(data.publicUrl);
     }
 
-    return imageUrls;
+    return mediaUrls;
 }
 
 async function saveProduct(event) {
@@ -700,8 +761,8 @@ async function saveProduct(event) {
 
         saveButton.disabled = true;
         saveButton.textContent = 'Saving...';
-        setStatus(formStatus, 'Uploading cropped photos and saving carousel order...');
-        const images = await saveGalleryImages();
+        setStatus(formStatus, 'Uploading media and saving carousel order...');
+        const images = await saveGalleryMedia();
         const sortOrder = existingProduct
             ? existingProduct.sort_order
             : products.reduce((highest, product) => Math.max(highest, product.sort_order), -1) + 1;
@@ -790,7 +851,7 @@ signOutButton.addEventListener('click', async () => {
 });
 
 productForm.addEventListener('submit', saveProduct);
-imagesInput.addEventListener('change', onImageFilesSelected);
+imagesInput.addEventListener('change', onMediaFilesSelected);
 cropZoomInput.addEventListener('input', updateCropZoom);
 cropConfirmButton.addEventListener('click', confirmCrop);
 document.querySelector('#crop-close').addEventListener('click', cancelCropFlow);

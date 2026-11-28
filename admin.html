@@ -420,7 +420,7 @@
                 </div>
                 <div class="summary-card">
                     <span class="summary-icon" aria-hidden="true">▧</span>
-                    <div><strong class="summary-value" id="photo-count">0</strong><span class="summary-label">Product photos</span></div>
+                    <div><strong class="summary-value" id="media-count">0</strong><span class="summary-label">Product media</span></div>
                 </div>
             </section>
 
@@ -451,14 +451,14 @@
                             <label for="description">Description <span class="field-hint">Required</span></label>
                             <textarea id="description" name="description" maxlength="2000" placeholder="Describe the product, its materials, and what makes it special." required></textarea>
 
-                            <label for="images">Product photos <span class="field-hint">JPEG, PNG or WebP</span></label>
-                            <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-                            <p class="hint" id="image-help">Each photo is cropped to 3:4 before upload. Select images, adjust each crop, then arrange the carousel order below.</p>
+                            <label for="images">Product photos and videos <span class="field-hint">JPEG, PNG, WebP or MP4</span></label>
+                            <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" multiple>
+                            <p class="hint" id="image-help">Photos are cropped to 3:4 before upload. MP4 videos are added directly. Select up to 8 media files (videos up to 50 MB), then arrange the carousel order below.</p>
                             <div class="gallery-heading">
                                 <strong id="gallery-count">Carousel order (0)</strong>
-                                <span>First photo appears first</span>
+                                <span>First item appears first</span>
                             </div>
-                            <div id="image-gallery" class="image-gallery" aria-label="Carousel photos in display order" aria-live="polite"></div>
+                            <div id="image-gallery" class="image-gallery" aria-label="Product media in carousel display order" aria-live="polite"></div>
 
                             <div class="editor-actions">
                                 <button class="button button-primary" id="save-product" type="submit">Add product</button>
@@ -501,6 +501,6 @@
             </div>
         </dialog>
     </main>
-    <script type="module" src="admin.js"></script>
+    <script type="module" src="admin.js?v=2026-11-mp4-bucket"></script>
 </body>
 </html>

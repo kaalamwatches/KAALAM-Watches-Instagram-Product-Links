@@ -86,8 +86,8 @@ values (
     'product-images',
     'product-images',
     true,
-    8388608,
-    array['image/jpeg', 'image/png', 'image/webp']::text[]
+    52428800,
+    array['image/jpeg', 'image/png', 'image/webp', 'video/mp4']::text[]
 )
 on conflict (id) do update
 set public = excluded.public,

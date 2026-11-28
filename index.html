@@ -194,8 +194,8 @@
             padding: 10px;
             background-color: #0F1218;
             border-bottom: 1px solid var(--border-color);
-            scrollbar-width: thin;
-            scrollbar-color: var(--accent-color) var(--card-bg);
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
 
         .carousel-dots {
@@ -225,14 +225,7 @@
             background-color: var(--accent-color);
         }
 
-        .product-scroll-container::-webkit-scrollbar {
-            height: 6px;
-        }
-
-        .product-scroll-container::-webkit-scrollbar-thumb {
-            background-color: var(--accent-color);
-            border-radius: 3px;
-        }
+        .product-scroll-container::-webkit-scrollbar { display: none; }
 
         .product-img {
             flex: 0 0 100%;
@@ -507,6 +500,6 @@
         </div>
     </div>
 
-    <script type="module" src="catalogue.js"></script>
+    <script type="module" src="catalogue.js?v=2026-11-mp4-playback"></script>
 </body>
 </html>

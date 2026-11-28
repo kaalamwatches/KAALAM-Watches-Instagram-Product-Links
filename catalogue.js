@@ -32,7 +32,7 @@ const status = document.querySelector('#catalogue-status');
 
 function createCarousel(container, card, title) {
     const images = Array.from(container.querySelectorAll('.product-img'));
-    if (images.length < 2) return;
+    if (images.length === 0) return;
 
     const dots = document.createElement('div');
     dots.className = 'carousel-dots';
@@ -40,6 +40,40 @@ function createCarousel(container, card, title) {
 
     let currentIndex = 0;
     let timer;
+    let cardVisible = !('IntersectionObserver' in window);
+
+    function updateDots() {
+        Array.from(dots.children).forEach((dot, dotIndex) => {
+            dot.classList.toggle('active', dotIndex === currentIndex);
+        });
+    }
+
+    function startTimer() {
+        clearInterval(timer);
+        if (images.length < 2 || (cardVisible && images[currentIndex].tagName === 'VIDEO')) return;
+        timer = setInterval(() => showImage(currentIndex + 1), 3000);
+    }
+
+    function syncActiveMedia() {
+        images.forEach((image, index) => {
+            if (image.tagName !== 'VIDEO') return;
+            if (index === currentIndex && cardVisible) {
+                const playRequest = image.play();
+                if (playRequest && typeof playRequest.catch === 'function') {
+                    playRequest.catch((error) => console.warn('Product video could not autoplay.', error));
+                }
+            } else {
+                image.pause();
+            }
+        });
+
+        if (cardVisible && images[currentIndex].tagName === 'VIDEO') {
+            clearInterval(timer);
+            timer = null;
+        } else if (!timer) {
+            startTimer();
+        }
+    }
 
     function showImage(index) {
         currentIndex = (index + images.length) % images.length;
@@ -48,26 +82,28 @@ function createCarousel(container, card, title) {
             left: currentIndex * (image.offsetWidth + 8),
             behavior: 'smooth'
         });
-        Array.from(dots.children).forEach((dot, dotIndex) => {
-            dot.classList.toggle('active', dotIndex === currentIndex);
-        });
+        updateDots();
+        syncActiveMedia();
+        startTimer();
     }
 
     images.forEach((image, index) => {
+        if (image.tagName === 'VIDEO') {
+            image.addEventListener('ended', () => {
+                if (currentIndex === index) showImage(index + 1);
+            });
+        }
+
+        if (images.length < 2) return;
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = 'carousel-dot';
-        dot.setAttribute('aria-label', `Show ${title} image ${index + 1}`);
+        dot.setAttribute('aria-label', `Show ${title} media ${index + 1}`);
         dot.addEventListener('click', () => showImage(index));
         dots.appendChild(dot);
     });
 
-    card.appendChild(dots);
-
-    function startTimer() {
-        clearInterval(timer);
-        timer = setInterval(() => showImage(currentIndex + 1), 3000);
-    }
+    if (images.length > 1) card.appendChild(dots);
 
     container.addEventListener('scroll', () => {
         const center = container.scrollLeft + container.clientWidth / 2;
@@ -83,18 +119,27 @@ function createCarousel(container, card, title) {
             }
         });
 
-        currentIndex = nearestIndex;
-        Array.from(dots.children).forEach((dot, dotIndex) => {
-            dot.classList.toggle('active', dotIndex === nearestIndex);
-        });
+        if (currentIndex !== nearestIndex) {
+            currentIndex = nearestIndex;
+            updateDots();
+            syncActiveMedia();
+            startTimer();
+        }
     });
 
     card.addEventListener('mouseenter', () => clearInterval(timer));
     card.addEventListener('mouseleave', startTimer);
     card.addEventListener('touchstart', () => clearInterval(timer), { passive: true });
     card.addEventListener('touchend', startTimer);
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(([entry]) => {
+            cardVisible = entry.isIntersecting;
+            syncActiveMedia();
+            if (cardVisible) startTimer();
+        }, { threshold: 0.25 });
+        observer.observe(card);
+    }
     showImage(0);
-    startTimer();
 }
 
 function renderProducts(products) {
@@ -107,12 +152,31 @@ function renderProducts(products) {
         const imageContainer = document.createElement('div');
         imageContainer.className = 'product-scroll-container';
         product.images.forEach((source, index) => {
-            const image = document.createElement('img');
-            image.src = source;
-            image.alt = `${product.title} View ${index + 1}`;
-            image.className = 'product-img';
-            image.loading = 'lazy';
-            imageContainer.appendChild(image);
+            let media;
+            let isVideo = false;
+            try {
+                isVideo = /\.mp4$/i.test(new URL(source, window.location.href).pathname);
+            } catch {
+                isVideo = false;
+            }
+
+            if (isVideo) {
+                media = document.createElement('video');
+                media.src = source;
+                media.setAttribute('aria-label', `${product.title} video ${index + 1}`);
+                media.controls = true;
+                media.muted = true;
+                media.playsInline = true;
+                media.preload = 'metadata';
+                media.className = 'product-img product-video';
+            } else {
+                media = document.createElement('img');
+                media.src = source;
+                media.alt = `${product.title} View ${index + 1}`;
+                media.className = 'product-img';
+                media.loading = 'lazy';
+            }
+            imageContainer.appendChild(media);
         });
 
         const details = document.createElement('div');
