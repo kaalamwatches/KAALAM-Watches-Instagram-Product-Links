@@ -50,6 +50,18 @@ function getProductPageUrl(productId) {
     return url.href;
 }
 
+function formatEstimatedPrice(estimate) {
+    if (!estimate) return '';
+    const amount = Number(estimate.estimated_price_paise);
+    if (!Number.isFinite(amount) || !estimate.currency) return '';
+    return `Estimated ${new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: estimate.currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(amount / 100)} (excl. shipping)`;
+}
+
 function getInquiryMessage(product, productUrl) {
     return `Like to buy this product: ${product.title}\nProduct page: ${productUrl}`;
 }
@@ -211,7 +223,7 @@ function createCarousel(container, card, title) {
     showImage(0);
 }
 
-function renderProducts(products) {
+function renderProducts(products, estimates = new Map()) {
     catalogue.replaceChildren();
 
     products.forEach((product) => {
@@ -221,6 +233,8 @@ function renderProducts(products) {
 
         const imageContainer = document.createElement('div');
         imageContainer.className = 'product-scroll-container';
+        const mediaFrame = document.createElement('div');
+        mediaFrame.className = 'product-media-frame';
         product.images.forEach((source, index) => {
             let media;
             const isVideo = isVideoSource(source);
@@ -243,6 +257,15 @@ function renderProducts(products) {
             }
             imageContainer.appendChild(media);
         });
+        mediaFrame.appendChild(imageContainer);
+        const estimateLabel = formatEstimatedPrice(estimates.get(product.id));
+        let estimateBadge = null;
+        if (estimateLabel) {
+            estimateBadge = document.createElement('span');
+            estimateBadge.className = 'product-estimate-badge';
+            estimateBadge.textContent = estimateLabel;
+            mediaFrame.appendChild(estimateBadge);
+        }
 
         const details = document.createElement('div');
         details.className = 'item-details';
@@ -282,7 +305,7 @@ function renderProducts(products) {
         orderLink.append(orderCopy, orderIcon);
 
         details.append(header, description, orderLink);
-        card.append(imageContainer, details);
+        card.append(mediaFrame, details);
         catalogue.appendChild(card);
         createCarousel(imageContainer, card, product.title);
     });
@@ -306,7 +329,14 @@ async function loadProducts() {
             .order('sort_order', { ascending: true });
 
         if (error) throw error;
-        renderProducts(data);
+        const { data: estimates, error: estimateError } = await client.rpc('get_public_product_estimates');
+        if (estimateError) {
+            console.error('Unable to load public product price estimates.', estimateError);
+            status.textContent = 'Product prices are temporarily unavailable.';
+            renderProducts(data);
+            return;
+        }
+        renderProducts(data, new Map(estimates.map((estimate) => [estimate.product_id, estimate])));
     } catch (error) {
         console.error('Unable to load the live product catalogue.', error);
         status.textContent = 'The live catalogue could not be loaded. Showing the saved products instead.';

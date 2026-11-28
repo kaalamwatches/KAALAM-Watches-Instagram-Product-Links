@@ -187,6 +187,7 @@
 
         /* Horizontal Scroll Carousel */
         .product-scroll-container {
+            position: relative;
             display: flex;
             overflow-x: auto;
             scroll-snap-type: x mandatory;
@@ -196,6 +197,24 @@
             border-bottom: 1px solid var(--border-color);
             scrollbar-width: none;
             -ms-overflow-style: none;
+        }
+
+        .product-estimate-badge {
+            position: absolute;
+            z-index: 4;
+            right: 20px;
+            bottom: 20px;
+            max-width: calc(100% - 44px);
+            padding: 8px 11px;
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            border-radius: 999px;
+            background: rgba(11, 14, 20, 0.88);
+            color: var(--accent-color);
+            font-size: 0.75rem;
+            font-weight: 700;
+            line-height: 1.3;
+            text-align: center;
+            pointer-events: none;
         }
 
         .carousel-dots {
@@ -226,6 +245,10 @@
         }
 
         .product-scroll-container::-webkit-scrollbar { display: none; }
+
+        .product-media-frame {
+            position: relative;
+        }
 
         .product-img {
             flex: 0 0 100%;

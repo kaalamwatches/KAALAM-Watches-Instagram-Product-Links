@@ -59,6 +59,8 @@ const productRateFields = [
 let client;
 let currentUser;
 let products = [];
+let productEstimates = new Map();
+let productEstimateError = null;
 let editingProductId = null;
 let productRateDefaults = Object.fromEntries(productRateFields.map((field) => [field, 0]));
 let printerPowerWatts = 100;
@@ -96,6 +98,16 @@ function setStatus(element, message, isError = false, isSuccess = false) {
     element.textContent = message;
     element.classList.toggle('error', isError);
     element.classList.toggle('success', isSuccess && !isError);
+}
+
+function formatEstimatedPrice(estimate) {
+    if (!estimate) return 'Estimate unavailable';
+    const amount = Number(estimate.estimated_price_paise);
+    if (!Number.isFinite(amount) || !estimate.currency) return 'Estimate unavailable';
+    return `Estimated ${new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: estimate.currency
+    }).format(amount / 100)} (excl. shipping)`;
 }
 
 function showLogin(message = '') {
@@ -191,8 +203,20 @@ async function loadProducts() {
 
     if (error) throw error;
     products = data;
+    const { data: estimates, error: estimateError } = await client.rpc('get_public_product_estimates');
+    productEstimateError = estimateError;
+    if (estimateError) {
+        console.error('Unable to load estimated product prices.', estimateError);
+        productEstimates = new Map();
+    } else {
+        productEstimates = new Map(estimates.map((estimate) => [estimate.product_id, estimate]));
+    }
     renderProductList();
-    setStatus(pageStatus, '');
+    setStatus(
+        pageStatus,
+        productEstimateError ? `Products loaded, but estimated prices are unavailable: ${productEstimateError.message}` : '',
+        Boolean(productEstimateError)
+    );
 }
 
 function renderProductList() {
@@ -264,6 +288,10 @@ function renderProductList() {
         const imageCount = document.createElement('span');
         imageCount.textContent = `${product.images.length} ${product.images.length === 1 ? 'item' : 'items'}`;
         meta.appendChild(imageCount);
+        const estimate = document.createElement('span');
+        estimate.className = 'product-estimate-meta';
+        estimate.textContent = formatEstimatedPrice(productEstimates.get(product.id));
+        meta.appendChild(estimate);
         info.append(name, meta);
 
         const actions = document.createElement('div');

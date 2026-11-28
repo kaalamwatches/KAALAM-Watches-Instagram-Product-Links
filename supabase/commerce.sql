@@ -259,6 +259,36 @@ drop policy if exists "Admins can delete products" on public.products;
 create policy "Admins can delete products" on public.products
     for delete to authenticated using (public.is_admin());
 
+create or replace function public.get_public_product_estimates()
+returns table (product_id uuid, estimated_price_paise bigint, currency text)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+    select
+        product.id,
+        round((
+            (
+                product.material_grams * settings.material_rate
+                + product.print_hours * settings.machine_rate
+                + product.print_hours * settings.printer_power_watts / 1000 * settings.electricity_rate
+                + product.labor_hours * settings.labor_rate
+                + settings.maintenance_cost
+            )
+            * (1 + settings.overhead_percent / 100)
+            * (1 + settings.markup_percent / 100)
+            * 100
+        ))::bigint,
+        settings.currency
+    from public.products as product
+    cross join public.pricing_settings as settings
+    where settings.id = true;
+$$;
+
+revoke all on function public.get_public_product_estimates() from public, anon, authenticated;
+grant execute on function public.get_public_product_estimates() to anon, authenticated;
+
 create or replace function public.create_print_order(
     p_customer_id uuid,
     p_due_date date,
