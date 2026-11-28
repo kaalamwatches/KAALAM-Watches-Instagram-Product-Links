@@ -198,7 +198,15 @@ function renderProductList() {
         edit.className = 'button edit-button';
         edit.textContent = 'Edit';
         edit.addEventListener('click', () => startEditing(product));
-        actions.append(up, down, edit);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'button delete-button';
+        remove.textContent = 'Delete';
+        remove.setAttribute('aria-label', `Delete ${product.title}`);
+        remove.addEventListener('click', () => deleteProduct(product, remove));
+
+        actions.append(up, down, edit, remove);
         row.append(position, thumbnail, info, actions);
         productList.appendChild(row);
     });
@@ -576,6 +584,70 @@ async function moveProduct(index, direction) {
             console.error('Unable to reload product order.', loadError);
             setStatus(pageStatus, `Could not reload products: ${loadError.message}`, true);
         }
+    }
+}
+
+function getStoredImagePaths(images) {
+    const projectOrigin = new URL(SUPABASE_URL).origin;
+    const storagePrefix = '/storage/v1/object/public/product-images/';
+
+    return images.flatMap((image) => {
+        let url;
+        try {
+            url = new URL(image);
+        } catch {
+            return [];
+        }
+
+        if (url.origin !== projectOrigin || !url.pathname.startsWith(storagePrefix)) return [];
+        const path = url.pathname.slice(storagePrefix.length);
+        return path ? [path] : [];
+    });
+}
+
+async function deleteProduct(product, button) {
+    if (!window.confirm(`Delete "${product.title}" from your catalogue? This cannot be undone.`)) return;
+
+    button.disabled = true;
+    setStatus(pageStatus, `Deleting "${product.title}"...`);
+
+    try {
+        const { data, error } = await client
+            .from('products')
+            .delete()
+            .eq('id', product.id)
+            .select('id')
+            .single();
+        if (error) throw error;
+        if (!data) throw new Error('The product was not deleted. Refresh the list and try again.');
+
+        const remainingProducts = products.filter((item) => item.id !== product.id);
+        products = remainingProducts;
+        if (editingProductId === product.id) {
+            resetForm();
+        } else {
+            renderProductList();
+        }
+
+        const remainingImages = new Set(remainingProducts.flatMap((item) => item.images));
+        const pathsToRemove = getStoredImagePaths(product.images.filter((image) => !remainingImages.has(image)));
+        try {
+            if (pathsToRemove.length > 0) {
+                const { error: storageError } = await client.storage.from('product-images').remove(pathsToRemove);
+                if (storageError) throw storageError;
+            }
+        } catch (storageError) {
+            console.error('Product was deleted, but its stored photos could not be fully removed.', storageError);
+            setStatus(pageStatus, `Product deleted, but some stored photos could not be removed: ${storageError.message}`, true);
+            return;
+        }
+
+        setStatus(pageStatus, 'Product deleted.', false, true);
+    } catch (error) {
+        console.error('Unable to delete product.', error);
+        setStatus(pageStatus, `Could not delete product: ${error.message}`, true);
+    } finally {
+        button.disabled = false;
     }
 }
 

@@ -26,7 +26,7 @@ create table if not exists public.products (
 alter table public.products enable row level security;
 revoke all on public.products from public, anon, authenticated;
 grant select on public.products to anon, authenticated;
-grant insert, update on public.products to authenticated;
+grant insert, update, delete on public.products to authenticated;
 
 drop policy if exists "Products are publicly readable" on public.products;
 create policy "Products are publicly readable"
@@ -61,6 +61,19 @@ create policy "Admins can edit products"
         )
     )
     with check (
+        exists (
+            select 1
+            from public.admin_users
+            where admin_users.user_id = (select auth.uid())
+        )
+    );
+
+drop policy if exists "Admins can delete products" on public.products;
+create policy "Admins can delete products"
+    on public.products
+    for delete
+    to authenticated
+    using (
         exists (
             select 1
             from public.admin_users
@@ -109,6 +122,20 @@ create policy "Admins can update product images"
         )
     )
     with check (
+        bucket_id = 'product-images'
+        and exists (
+            select 1
+            from public.admin_users
+            where admin_users.user_id = (select auth.uid())
+        )
+    );
+
+drop policy if exists "Admins can delete product images" on storage.objects;
+create policy "Admins can delete product images"
+    on storage.objects
+    for delete
+    to authenticated
+    using (
         bucket_id = 'product-images'
         and exists (
             select 1
