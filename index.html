@@ -84,14 +84,6 @@
             margin-bottom: 12px;
         }
 
-        .brand-title {
-            font-size: 1.4rem;
-            font-weight: 700;
-            letter-spacing: 2.5px;
-            text-transform: uppercase;
-            margin-bottom: 4px;
-        }
-
         .tagline {
             font-size: 0.85rem;
             color: var(--text-secondary);
@@ -334,6 +326,133 @@
             font-size: 0.72rem;
             letter-spacing: 0;
         }
+
+        @media (min-width: 700px) {
+            body {
+                padding: 38px 28px 56px;
+                background:
+                    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.07), transparent 42rem),
+                    var(--bg-color);
+            }
+
+            .container {
+                max-width: 1160px;
+                align-items: stretch;
+            }
+
+            .banner-container {
+                height: clamp(190px, 22vw, 270px);
+                border-radius: 18px 18px 0 0;
+                border-bottom-width: 3px;
+            }
+
+            .profile {
+                flex-direction: row;
+                align-items: center;
+                gap: 22px;
+                margin: -22px 32px 34px;
+                text-align: left;
+            }
+
+            .logo-img {
+                width: 124px;
+                height: 124px;
+                flex: 0 0 auto;
+                margin: 0;
+                border-width: 3px;
+            }
+
+            .profile-details { min-width: 0; }
+
+            .tagline { font-size: 1rem; }
+
+            .badge {
+                margin-top: 12px;
+                padding: 5px 11px;
+                font-size: 0.7rem;
+            }
+
+            .links-group {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+                margin-bottom: 48px;
+            }
+
+            .link-card {
+                min-height: 76px;
+                padding: 18px 22px;
+                border-radius: 12px;
+                font-size: 0.95rem;
+            }
+
+            .section-header {
+                align-items: end;
+                margin-bottom: 20px;
+                padding-bottom: 12px;
+            }
+
+            .section-title { font-size: 0.95rem; }
+
+            .catalogue-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 22px;
+                margin-bottom: 44px;
+            }
+
+            .item-card {
+                border-radius: 14px;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+                transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+            }
+
+            .item-card:hover {
+                transform: translateY(-4px);
+                border-color: rgba(212, 175, 55, 0.55);
+                box-shadow: 0 18px 38px rgba(0, 0, 0, 0.26);
+            }
+
+            .product-scroll-container { padding: 14px; }
+
+            .product-img {
+                border-radius: 9px;
+                background-color: #11151D;
+            }
+
+            .carousel-dots { top: 20px; }
+
+            .item-details {
+                flex: 1;
+                gap: 9px;
+                padding: 18px 20px 20px;
+            }
+
+            .item-title { font-size: 1.05rem; }
+            .item-desc { font-size: 0.85rem; line-height: 1.55; }
+
+            .order-btn {
+                margin-top: auto;
+                padding: 12px;
+                border-radius: 7px;
+                font-size: 0.78rem;
+            }
+
+            .footer { padding-top: 6px; }
+        }
+
+        @media (min-width: 1120px) {
+            body { padding-right: 40px; padding-left: 40px; }
+            .container { max-width: 1240px; }
+            .catalogue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+            .item-details { padding: 17px 18px 19px; }
+            .item-title { font-size: 0.98rem; }
+            .item-desc { font-size: 0.8rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body>
@@ -348,9 +467,10 @@
         <!-- Profile Section -->
         <div class="profile">
             <img src="logo.jpg" alt="Kaalam Logo" class="logo-img" onerror="this.src='https://via.placeholder.com/150/141820/D4AF37?text=K'">
-            <h1 class="brand-title">KAALAM</h1>
-            <p class="tagline">Independent Watchmaking & Custom 3D Printing</p>
-            <span class="badge">📍 Tamil Nadu, India</span>
+            <div class="profile-details">
+                <p class="tagline">Independent Watchmaking & Custom 3D Printing</p>
+                <span class="badge">📍 Tamil Nadu, India</span>
+            </div>
         </div>
 
         <!-- Quick Links -->
