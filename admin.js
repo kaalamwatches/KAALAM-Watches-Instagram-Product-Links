@@ -1,0 +1,765 @@
+import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase-config.js';
+
+const loginPanel = document.querySelector('#login-panel');
+const loginForm = document.querySelector('#login-form');
+const loginStatus = document.querySelector('#login-status');
+const dashboard = document.querySelector('#dashboard');
+const pageStatus = document.querySelector('#page-status');
+const productForm = document.querySelector('#product-form');
+const formStatus = document.querySelector('#form-status');
+const productList = document.querySelector('#product-list');
+const titleInput = document.querySelector('#title');
+const descriptionInput = document.querySelector('#description');
+const imagesInput = document.querySelector('#images');
+const imageGallery = document.querySelector('#image-gallery');
+const galleryCount = document.querySelector('#gallery-count');
+const saveButton = document.querySelector('#save-product');
+const formHeading = document.querySelector('#form-heading');
+const formSubheading = document.querySelector('#form-subheading');
+const formMode = document.querySelector('#form-mode');
+const cancelEditButton = document.querySelector('#cancel-edit');
+const signOutButton = document.querySelector('#sign-out');
+const productCount = document.querySelector('#product-count');
+const photoCount = document.querySelector('#photo-count');
+const cropDialog = document.querySelector('#crop-dialog');
+const cropDialogHeading = document.querySelector('#crop-dialog-heading');
+const cropCanvas = document.querySelector('#crop-canvas');
+const cropContext = cropCanvas.getContext('2d');
+const cropZoomInput = document.querySelector('#crop-zoom');
+const cropZoomValue = document.querySelector('#crop-zoom-value');
+const cropQueueCount = document.querySelector('#crop-queue-count');
+const cropStatus = document.querySelector('#crop-status');
+const cropConfirmButton = document.querySelector('#crop-confirm');
+
+let client;
+let currentUser;
+let products = [];
+let editingProductId = null;
+let galleryItems = [];
+let cropQueue = [];
+let currentCropTask = null;
+let currentCropImage = null;
+let currentCropUrl = null;
+let cropZoom = 1;
+let cropOffsetX = 0;
+let cropOffsetY = 0;
+let cropDrag = null;
+
+const cropWidth = 300;
+const cropHeight = 400;
+const outputWidth = 900;
+const outputHeight = 1200;
+const maxImageSize = 8 * 1024 * 1024;
+const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+function setStatus(element, message, isError = false, isSuccess = false) {
+    element.textContent = message;
+    element.classList.toggle('error', isError);
+    element.classList.toggle('success', isSuccess && !isError);
+}
+
+function showLogin(message = '') {
+    loginPanel.hidden = false;
+    dashboard.hidden = true;
+    signOutButton.hidden = true;
+    setStatus(loginStatus, message);
+}
+
+function showDashboard() {
+    loginPanel.hidden = true;
+    dashboard.hidden = false;
+    signOutButton.hidden = false;
+    setStatus(pageStatus, '');
+}
+
+async function verifyAdministrator(user) {
+    const { data, error } = await client
+        .from('admin_users')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    if (error) throw error;
+    if (!data) {
+        await client.auth.signOut();
+        showLogin('This account is not authorized to manage products.');
+        return false;
+    }
+
+    currentUser = user;
+    showDashboard();
+    try {
+        await loadProducts();
+    } catch (loadError) {
+        console.error('Unable to load products for this administrator.', loadError);
+        setStatus(pageStatus, `Could not load products: ${loadError.message}`, true);
+    }
+    return true;
+}
+
+async function loadProducts() {
+    setStatus(pageStatus, 'Loading products...');
+    const { data, error } = await client
+        .from('products')
+        .select('id, title, description, images, sort_order')
+        .order('sort_order', { ascending: true });
+
+    if (error) throw error;
+    products = data;
+    renderProductList();
+    setStatus(pageStatus, '');
+}
+
+function renderProductList() {
+    productList.replaceChildren();
+    productCount.textContent = String(products.length);
+    photoCount.textContent = String(products.reduce((total, product) => total + product.images.length, 0));
+
+    if (products.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        const icon = document.createElement('span');
+        icon.className = 'empty-state-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = '＋';
+        const message = document.createElement('p');
+        message.textContent = 'Your catalogue is empty. Add your first product to get started.';
+        empty.append(icon, message);
+        productList.appendChild(empty);
+        return;
+    }
+
+    products.forEach((product, index) => {
+        const row = document.createElement('div');
+        row.className = 'product-row';
+        if (product.id === editingProductId) row.classList.add('is-editing');
+
+        const position = document.createElement('span');
+        position.className = 'product-position';
+        position.textContent = String(index + 1).padStart(2, '0');
+        position.setAttribute('aria-label', `Position ${index + 1}`);
+
+        let thumbnail;
+        if (product.images.length > 0) {
+            thumbnail = document.createElement('img');
+            thumbnail.className = 'product-thumb';
+            thumbnail.src = product.images[0];
+            thumbnail.alt = `${product.title} thumbnail`;
+            thumbnail.loading = 'lazy';
+            thumbnail.addEventListener('error', () => {
+                const placeholder = document.createElement('span');
+                placeholder.className = 'product-thumb product-thumb-placeholder';
+                placeholder.setAttribute('aria-label', 'Product image unavailable');
+                placeholder.textContent = '◇';
+                thumbnail.replaceWith(placeholder);
+            }, { once: true });
+        } else {
+            thumbnail = document.createElement('span');
+            thumbnail.className = 'product-thumb product-thumb-placeholder';
+            thumbnail.setAttribute('aria-label', 'No product image');
+            thumbnail.textContent = '◇';
+        }
+
+        const info = document.createElement('div');
+        info.className = 'product-info';
+        const name = document.createElement('span');
+        name.className = 'product-row-title';
+        name.textContent = product.title;
+
+        const meta = document.createElement('div');
+        meta.className = 'product-meta';
+        const imageCount = document.createElement('span');
+        imageCount.textContent = `${product.images.length} ${product.images.length === 1 ? 'photo' : 'photos'}`;
+        meta.appendChild(imageCount);
+        info.append(name, meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'product-actions';
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'button button-icon';
+        up.textContent = '↑';
+        up.setAttribute('aria-label', `Move ${product.title} up`);
+        up.title = 'Move up';
+        up.disabled = index === 0;
+        up.addEventListener('click', () => moveProduct(index, -1));
+
+        const down = document.createElement('button');
+        down.type = 'button';
+        down.className = 'button button-icon';
+        down.textContent = '↓';
+        down.setAttribute('aria-label', `Move ${product.title} down`);
+        down.title = 'Move down';
+        down.disabled = index === products.length - 1;
+        down.addEventListener('click', () => moveProduct(index, 1));
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'button edit-button';
+        edit.textContent = 'Edit';
+        edit.addEventListener('click', () => startEditing(product));
+        actions.append(up, down, edit);
+        row.append(position, thumbnail, info, actions);
+        productList.appendChild(row);
+    });
+}
+
+function releaseGalleryPreviews() {
+    galleryItems.forEach((item) => {
+        if (item.previewUrl && item.previewUrl.startsWith('blob:')) URL.revokeObjectURL(item.previewUrl);
+    });
+}
+
+function renderGallery() {
+    imageGallery.replaceChildren();
+    galleryCount.textContent = `Carousel order (${galleryItems.length})`;
+
+    if (galleryItems.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'gallery-empty';
+        empty.textContent = 'No photos yet. Choose images above to start your carousel.';
+        imageGallery.appendChild(empty);
+        return;
+    }
+
+    galleryItems.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'gallery-item';
+
+        const position = document.createElement('span');
+        position.className = 'gallery-position';
+        position.textContent = String(index + 1).padStart(2, '0');
+        position.setAttribute('aria-label', `Carousel position ${index + 1}`);
+
+        const thumbnail = document.createElement('img');
+        thumbnail.className = 'gallery-thumb';
+        thumbnail.src = item.previewUrl;
+        thumbnail.alt = `Photo ${index + 1} preview`;
+        thumbnail.loading = 'lazy';
+
+        const info = document.createElement('div');
+        info.className = 'gallery-info';
+        const name = document.createElement('span');
+        name.className = 'gallery-name';
+        name.textContent = item.file ? 'Cropped photo' : `Photo ${index + 1}`;
+        const ratio = document.createElement('span');
+        ratio.className = 'gallery-ratio';
+        ratio.textContent = item.file ? '3:4 crop' : 'Existing photo';
+        info.append(name, ratio);
+
+        const actions = document.createElement('div');
+        actions.className = 'gallery-actions';
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.className = 'button';
+        up.textContent = '↑';
+        up.title = 'Move photo earlier in carousel';
+        up.setAttribute('aria-label', `Move photo ${index + 1} earlier`);
+        up.disabled = index === 0;
+        up.addEventListener('click', () => moveGalleryImage(index, -1));
+
+        const down = document.createElement('button');
+        down.type = 'button';
+        down.className = 'button';
+        down.textContent = '↓';
+        down.title = 'Move photo later in carousel';
+        down.setAttribute('aria-label', `Move photo ${index + 1} later`);
+        down.disabled = index === galleryItems.length - 1;
+        down.addEventListener('click', () => moveGalleryImage(index, 1));
+
+        const crop = document.createElement('button');
+        crop.type = 'button';
+        crop.className = 'button crop-button';
+        crop.textContent = 'Crop';
+        crop.setAttribute('aria-label', `Crop photo ${index + 1} to 3 by 4`);
+        crop.addEventListener('click', () => recropGalleryImage(item));
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'button remove-image';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `Remove photo ${index + 1}`);
+        remove.addEventListener('click', () => removeGalleryImage(index));
+
+        actions.append(up, down, crop, remove);
+        row.append(position, thumbnail, info, actions);
+        imageGallery.appendChild(row);
+    });
+}
+
+function moveGalleryImage(index, direction) {
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= galleryItems.length) return;
+
+    const [item] = galleryItems.splice(index, 1);
+    galleryItems.splice(nextIndex, 0, item);
+    renderGallery();
+}
+
+function removeGalleryImage(index) {
+    const [item] = galleryItems.splice(index, 1);
+    if (item.previewUrl && item.previewUrl.startsWith('blob:')) URL.revokeObjectURL(item.previewUrl);
+    renderGallery();
+}
+
+function cropTransform() {
+    if (!currentCropImage || !currentCropImage.naturalWidth || !currentCropImage.naturalHeight) return null;
+
+    const scale = Math.max(
+        cropWidth / currentCropImage.naturalWidth,
+        cropHeight / currentCropImage.naturalHeight
+    ) * cropZoom;
+    const width = currentCropImage.naturalWidth * scale;
+    const height = currentCropImage.naturalHeight * scale;
+    const x = Math.min(0, Math.max(cropWidth - width, (cropWidth - width) / 2 + cropOffsetX));
+    const y = Math.min(0, Math.max(cropHeight - height, (cropHeight - height) / 2 + cropOffsetY));
+    return { x, y, width, height };
+}
+
+function drawCropPreview() {
+    const transform = cropTransform();
+    if (!transform) return;
+
+    cropContext.clearRect(0, 0, cropWidth, cropHeight);
+    cropContext.drawImage(currentCropImage, transform.x, transform.y, transform.width, transform.height);
+    cropContext.save();
+    cropContext.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+    cropContext.lineWidth = 1;
+    for (let third = 1; third < 3; third += 1) {
+        const x = cropWidth * third / 3;
+        const y = cropHeight * third / 3;
+        cropContext.beginPath();
+        cropContext.moveTo(x, 0);
+        cropContext.lineTo(x, cropHeight);
+        cropContext.moveTo(0, y);
+        cropContext.lineTo(cropWidth, y);
+        cropContext.stroke();
+    }
+    cropContext.restore();
+}
+
+function updateCropZoom() {
+    cropZoom = Number(cropZoomInput.value);
+    cropZoomValue.value = `${cropZoom.toFixed(1)}×`;
+    cropZoomValue.textContent = cropZoomValue.value;
+    drawCropPreview();
+}
+
+function closeCropFlow(message = '') {
+    cropQueue = [];
+    currentCropTask = null;
+    currentCropImage = null;
+    cropDrag = null;
+    if (currentCropUrl) URL.revokeObjectURL(currentCropUrl);
+    currentCropUrl = null;
+    if (cropDialog.open) cropDialog.close();
+    cropConfirmButton.disabled = false;
+    setStatus(cropStatus, '');
+    cropQueueCount.textContent = '';
+    if (message) setStatus(formStatus, message);
+}
+
+function openNextCrop() {
+    if (currentCropUrl) URL.revokeObjectURL(currentCropUrl);
+    currentCropUrl = null;
+
+    if (cropQueue.length === 0) {
+        closeCropFlow();
+        renderGallery();
+        setStatus(formStatus, 'Photos are ready. Arrange their carousel order, then save.');
+        return;
+    }
+
+    currentCropTask = cropQueue.shift();
+    currentCropUrl = URL.createObjectURL(currentCropTask.file);
+    currentCropImage = new Image();
+    cropZoom = 1;
+    cropOffsetX = 0;
+    cropOffsetY = 0;
+    cropZoomInput.value = '1';
+    updateCropZoom();
+    cropDialogHeading.textContent = currentCropTask.replaceId ? 'Re-crop product photo' : 'Crop product photo';
+    cropQueueCount.textContent = `${cropQueue.length + 1} photo${cropQueue.length === 0 ? '' : 's'} remaining`;
+    cropConfirmButton.disabled = true;
+    setStatus(cropStatus, 'Loading photo...');
+
+    currentCropImage.onload = () => {
+        cropConfirmButton.disabled = false;
+        setStatus(cropStatus, 'Drag the photo to adjust the crop.');
+        drawCropPreview();
+    };
+    currentCropImage.onerror = () => {
+        closeCropFlow();
+        setStatus(formStatus, 'Could not open that image. Choose a JPEG, PNG, or WebP photo.', true);
+    };
+    currentCropImage.src = currentCropUrl;
+}
+
+function startCropFlow(tasks) {
+    cropQueue = tasks;
+    if (!cropDialog.open) cropDialog.showModal();
+    openNextCrop();
+}
+
+function cancelCropFlow() {
+    closeCropFlow('Cropping cancelled. Photos already added to the list are kept.');
+}
+
+function exportCroppedPhoto() {
+    return new Promise((resolve, reject) => {
+        const transform = cropTransform();
+        if (!transform) {
+            reject(new Error('Wait for the photo to finish loading.'));
+            return;
+        }
+
+        const output = document.createElement('canvas');
+        output.width = outputWidth;
+        output.height = outputHeight;
+        const context = output.getContext('2d');
+        if (!context) {
+            reject(new Error('Your browser could not prepare the cropped image.'));
+            return;
+        }
+
+        const outputScale = outputWidth / cropWidth;
+        context.drawImage(
+            currentCropImage,
+            transform.x * outputScale,
+            transform.y * outputScale,
+            transform.width * outputScale,
+            transform.height * outputScale
+        );
+        output.toBlob((blob) => {
+            if (!blob) {
+                reject(new Error('Could not create the cropped photo.'));
+            } else if (!allowedImageTypes.has(blob.type)) {
+                reject(new Error('Your browser could not export a supported image format.'));
+            } else {
+                resolve(blob);
+            }
+        }, 'image/webp', 0.9);
+    });
+}
+
+async function confirmCrop() {
+    if (!currentCropTask || !currentCropImage) return;
+    const cropTask = currentCropTask;
+    cropConfirmButton.disabled = true;
+    setStatus(cropStatus, 'Preparing 3:4 image...');
+
+    try {
+        const blob = await exportCroppedPhoto();
+        if (currentCropTask !== cropTask) return;
+        if (blob.size > maxImageSize) throw new Error('The cropped photo is larger than 8 MB.');
+
+        const baseName = cropTask.file.name.replace(/\.[^.]+$/, '') || 'product-photo';
+        const extension = blob.type === 'image/png' ? 'png' : 'webp';
+        const file = new File([blob], `${baseName}.${extension}`, { type: blob.type });
+        const previewUrl = URL.createObjectURL(file);
+        if (cropTask.replaceId) {
+            const index = galleryItems.findIndex((item) => item.id === cropTask.replaceId);
+            if (index === -1) {
+                URL.revokeObjectURL(previewUrl);
+                throw new Error('The photo being edited is no longer in the carousel.');
+            }
+            const previous = galleryItems[index];
+            if (previous.previewUrl && previous.previewUrl.startsWith('blob:')) URL.revokeObjectURL(previous.previewUrl);
+            galleryItems[index] = { ...previous, file, source: null, previewUrl };
+        } else {
+            galleryItems.push({ id: crypto.randomUUID(), file, source: null, previewUrl });
+        }
+
+        openNextCrop();
+    } catch (error) {
+        console.error('Unable to crop product photo.', error);
+        cropConfirmButton.disabled = false;
+        setStatus(cropStatus, error.message, true);
+    }
+}
+
+function onImageFilesSelected() {
+    const files = Array.from(imagesInput.files || []);
+    imagesInput.value = '';
+    if (files.length === 0) return;
+
+    try {
+        validateFiles(files);
+        startCropFlow(files.map((file) => ({ file, replaceId: null })));
+    } catch (error) {
+        setStatus(formStatus, error.message, true);
+    }
+}
+
+async function recropGalleryImage(item) {
+    try {
+        let file = item.file;
+        if (!file) {
+            const response = await fetch(item.source);
+            if (!response.ok) throw new Error(`Could not load this photo for cropping (${response.status}).`);
+            const blob = await response.blob();
+            const type = blob.type.split(';')[0];
+            if (!allowedImageTypes.has(type)) throw new Error('This photo cannot be cropped in the browser.');
+            const name = item.source.split(/[?#]/)[0].split('/').pop() || 'product-photo';
+            file = new File([blob], name, { type });
+        }
+        startCropFlow([{ file, replaceId: item.id }]);
+    } catch (error) {
+        console.error('Unable to load photo for recropping.', error);
+        setStatus(formStatus, `Could not open photo cropper: ${error.message}`, true);
+    }
+}
+
+function resetForm() {
+    closeCropFlow();
+    releaseGalleryPreviews();
+    galleryItems = [];
+    editingProductId = null;
+    productForm.reset();
+    renderGallery();
+    formHeading.textContent = 'Add a product';
+    formSubheading.textContent = 'Add the details customers need to know.';
+    formMode.textContent = '✦ New listing';
+    saveButton.textContent = 'Add product';
+    cancelEditButton.hidden = true;
+    setStatus(formStatus, '');
+    renderProductList();
+}
+
+function startEditing(product) {
+    closeCropFlow();
+    releaseGalleryPreviews();
+    editingProductId = product.id;
+    galleryItems = product.images.map((source) => ({
+        id: crypto.randomUUID(),
+        source,
+        file: null,
+        previewUrl: source
+    }));
+    titleInput.value = product.title;
+    descriptionInput.value = product.description;
+    imagesInput.value = '';
+    renderGallery();
+    formHeading.textContent = 'Edit product';
+    formSubheading.textContent = 'Update details, crop photos, or change carousel order.';
+    formMode.textContent = '✎ Editing listing';
+    saveButton.textContent = 'Save changes';
+    cancelEditButton.hidden = false;
+    setStatus(formStatus, 'Use the arrows to arrange the carousel. New uploads are cropped to 3:4.');
+    renderProductList();
+    productForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function moveProduct(index, direction) {
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= products.length) return;
+
+    [products[index], products[nextIndex]] = [products[nextIndex], products[index]];
+    renderProductList();
+    setStatus(pageStatus, 'Saving product order...');
+
+    try {
+        const updates = products.map((product, sortOrder) =>
+            client.from('products').update({ sort_order: sortOrder }).eq('id', product.id)
+        );
+        const results = await Promise.all(updates);
+        const failed = results.find((result) => result.error);
+        if (failed) throw failed.error;
+        products = products.map((product, sortOrder) => ({ ...product, sort_order: sortOrder }));
+        setStatus(pageStatus, 'Product order saved.', false, true);
+    } catch (error) {
+        console.error('Unable to save product order.', error);
+        setStatus(pageStatus, `Could not save product order: ${error.message}`, true);
+        try {
+            await loadProducts();
+        } catch (loadError) {
+            console.error('Unable to reload product order.', loadError);
+            setStatus(pageStatus, `Could not reload products: ${loadError.message}`, true);
+        }
+    }
+}
+
+function validateFiles(files) {
+    if (files.length > 8) throw new Error('Choose no more than 8 photos at a time.');
+
+    files.forEach((file) => {
+        if (!allowedImageTypes.has(file.type)) {
+            throw new Error(`${file.name} is not a JPEG, PNG, or WebP image.`);
+        }
+        if (file.size > maxImageSize) {
+            throw new Error(`${file.name} is larger than 8 MB.`);
+        }
+    });
+}
+
+async function saveGalleryImages() {
+    const imageUrls = [];
+
+    for (const item of galleryItems) {
+        if (!item.file) {
+            if (!item.source) throw new Error('A carousel photo is missing its image data.');
+            imageUrls.push(item.source);
+            continue;
+        }
+
+        const extension = item.file.type === 'image/png' ? 'png' : 'webp';
+        const path = `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
+        const { error } = await client.storage
+            .from('product-images')
+            .upload(path, item.file, { contentType: item.file.type, cacheControl: '31536000', upsert: false });
+
+        if (error) throw error;
+        const { data } = client.storage.from('product-images').getPublicUrl(path);
+        imageUrls.push(data.publicUrl);
+    }
+
+    return imageUrls;
+}
+
+async function saveProduct(event) {
+    event.preventDefault();
+    const title = titleInput.value.trim();
+    const description = descriptionInput.value.trim();
+
+    try {
+        if (!title || !description) throw new Error('Enter a product title and description.');
+        if (galleryItems.length === 0) throw new Error('Add at least one photo to the carousel.');
+        const existingProduct = products.find((product) => product.id === editingProductId);
+
+        saveButton.disabled = true;
+        saveButton.textContent = 'Saving...';
+        setStatus(formStatus, 'Uploading cropped photos and saving carousel order...');
+        const images = await saveGalleryImages();
+        const sortOrder = existingProduct
+            ? existingProduct.sort_order
+            : products.reduce((highest, product) => Math.max(highest, product.sort_order), -1) + 1;
+        const values = { title, description, images, sort_order: sortOrder };
+
+        const result = existingProduct
+            ? await client.from('products').update(values).eq('id', existingProduct.id)
+            : await client.from('products').insert(values);
+        if (result.error) throw result.error;
+
+        resetForm();
+        try {
+            await loadProducts();
+        } catch (loadError) {
+            console.error('Product was saved, but the list could not be refreshed.', loadError);
+            setStatus(pageStatus, `Product was saved, but the product list could not be refreshed: ${loadError.message}`, true);
+            return;
+        }
+        setStatus(pageStatus, existingProduct ? 'Product updated.' : 'Product added.', false, true);
+    } catch (error) {
+        console.error('Unable to save product.', error);
+        setStatus(formStatus, `Could not save product: ${error.message}`, true);
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = editingProductId ? 'Save changes' : 'Add product';
+    }
+}
+
+async function initialize() {
+    if (!isSupabaseConfigured) {
+        setStatus(pageStatus, 'Admin is not configured. Follow SUPABASE_SETUP.md to connect Supabase.', true);
+        return;
+    }
+
+    try {
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+        client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+        });
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+
+        if (data.session) {
+            await verifyAdministrator(data.session.user);
+        } else {
+            showLogin();
+        }
+    } catch (error) {
+        console.error('Unable to initialize the admin screen.', error);
+        showLogin();
+        setStatus(pageStatus, `Admin setup failed: ${error.message}`, true);
+    }
+}
+
+loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const formData = new FormData(loginForm);
+    const email = String(formData.get('email') || '').trim();
+    const password = String(formData.get('password') || '');
+    const button = loginForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    setStatus(loginStatus, 'Signing in...');
+
+    try {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await verifyAdministrator(data.user);
+    } catch (error) {
+        console.error('Admin sign-in failed.', error);
+        setStatus(loginStatus, `Sign-in failed: ${error.message}`, true);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+signOutButton.addEventListener('click', async () => {
+    try {
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        currentUser = null;
+        showLogin('You have signed out.');
+    } catch (error) {
+        console.error('Admin sign-out failed.', error);
+        setStatus(pageStatus, `Could not sign out: ${error.message}`, true);
+    }
+});
+
+productForm.addEventListener('submit', saveProduct);
+imagesInput.addEventListener('change', onImageFilesSelected);
+cropZoomInput.addEventListener('input', updateCropZoom);
+cropConfirmButton.addEventListener('click', confirmCrop);
+document.querySelector('#crop-close').addEventListener('click', cancelCropFlow);
+document.querySelector('#crop-cancel').addEventListener('click', cancelCropFlow);
+document.querySelector('#crop-reset').addEventListener('click', () => {
+    cropZoomInput.value = '1';
+    cropZoom = 1;
+    cropOffsetX = 0;
+    cropOffsetY = 0;
+    updateCropZoom();
+});
+cropDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    cancelCropFlow();
+});
+cropCanvas.addEventListener('pointerdown', (event) => {
+    if (!currentCropImage) return;
+    event.preventDefault();
+    cropCanvas.setPointerCapture(event.pointerId);
+    cropDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        offsetX: cropOffsetX,
+        offsetY: cropOffsetY,
+        rect: cropCanvas.getBoundingClientRect()
+    };
+});
+cropCanvas.addEventListener('pointermove', (event) => {
+    if (!cropDrag || cropDrag.pointerId !== event.pointerId) return;
+    cropOffsetX = cropDrag.offsetX + (event.clientX - cropDrag.startX) * cropWidth / cropDrag.rect.width;
+    cropOffsetY = cropDrag.offsetY + (event.clientY - cropDrag.startY) * cropHeight / cropDrag.rect.height;
+    drawCropPreview();
+});
+cropCanvas.addEventListener('pointerup', () => { cropDrag = null; });
+cropCanvas.addEventListener('pointercancel', () => { cropDrag = null; });
+document.querySelector('#new-product').addEventListener('click', () => {
+    resetForm();
+    document.querySelector('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    titleInput.focus({ preventScroll: true });
+});
+cancelEditButton.addEventListener('click', resetForm);
+
+initialize();
