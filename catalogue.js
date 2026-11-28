@@ -30,6 +30,35 @@ const fallbackProducts = [
 const catalogue = document.querySelector('#catalogue');
 const status = document.querySelector('#catalogue-status');
 
+function isVideoSource(source) {
+    try {
+        return /\.mp4$/i.test(new URL(source, window.location.href).pathname);
+    } catch {
+        return false;
+    }
+}
+
+function getProductPageUrl(productId) {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = `product-${productId}`;
+    return url.href;
+}
+
+function getInquiryMessage(product, productUrl) {
+    const imageSource = product.images.find((source) => !isVideoSource(source));
+    const mediaSource = imageSource || product.images[0];
+    const mediaLabel = imageSource ? 'Product photo' : 'Product video';
+    const mediaUrl = mediaSource ? new URL(mediaSource, window.location.href).href : '';
+
+    return [
+        `Hi KAALAM, I'm interested in ${product.title}.`,
+        'Could you please share the price, availability, and details?',
+        `Product page: ${productUrl}`,
+        mediaUrl ? `${mediaLabel}: ${mediaUrl}` : ''
+    ].filter(Boolean).join('\n');
+}
+
 function createCarousel(container, card, title) {
     const images = Array.from(container.querySelectorAll('.product-img'));
     if (images.length === 0) return;
@@ -148,17 +177,13 @@ function renderProducts(products) {
     products.forEach((product) => {
         const card = document.createElement('article');
         card.className = 'item-card';
+        card.id = `product-${product.id}`;
 
         const imageContainer = document.createElement('div');
         imageContainer.className = 'product-scroll-container';
         product.images.forEach((source, index) => {
             let media;
-            let isVideo = false;
-            try {
-                isVideo = /\.mp4$/i.test(new URL(source, window.location.href).pathname);
-            } catch {
-                isVideo = false;
-            }
+            const isVideo = isVideoSource(source);
 
             if (isVideo) {
                 media = document.createElement('video');
@@ -194,16 +219,30 @@ function renderProducts(products) {
 
         const orderLink = document.createElement('a');
         orderLink.className = 'order-btn';
-        orderLink.href = `https://ig.me/m/kaalamwatches?text=${encodeURIComponent(`Hi, I want to inquire/order the ${product.title}`)}`;
+        const productUrl = getProductPageUrl(product.id);
+        orderLink.href = `https://ig.me/m/kaalamwatches?text=${encodeURIComponent(getInquiryMessage(product, productUrl))}`;
         orderLink.target = '_blank';
         orderLink.rel = 'noopener noreferrer';
-        orderLink.textContent = 'DM for Price & Inquire';
+        const orderCopy = document.createElement('span');
+        orderCopy.className = 'order-btn-copy';
+        const orderTitle = document.createElement('span');
+        orderTitle.className = 'order-btn-title';
+        orderTitle.textContent = 'Enquire to buy';
+        orderCopy.appendChild(orderTitle);
+        const orderIcon = document.createElement('span');
+        orderIcon.className = 'order-btn-icon';
+        orderIcon.setAttribute('aria-hidden', 'true');
+        orderIcon.textContent = '↗';
+        orderLink.append(orderCopy, orderIcon);
 
         details.append(header, description, orderLink);
         card.append(imageContainer, details);
         catalogue.appendChild(card);
         createCarousel(imageContainer, card, product.title);
     });
+
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView({ block: 'start' });
 }
 
 async function loadProducts() {

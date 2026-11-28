@@ -270,24 +270,44 @@
 
         .order-btn {
             margin-top: 8px;
-            display: block;
-            text-align: center;
-            padding: 10px;
-            background-color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 58px;
+            padding: 11px 14px;
+            background-color: var(--accent-color);
             border: 1px solid var(--accent-color);
-            color: var(--accent-color);
-            border-radius: 4px;
+            color: #111318;
+            border-radius: 8px;
             text-decoration: none;
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
         }
 
         .order-btn:hover {
-            background-color: var(--accent-color);
-            color: #000;
+            background-color: #e2c34e;
+            color: #111318;
+            box-shadow: 0 7px 18px rgba(212, 175, 55, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .order-btn:focus-visible {
+            outline: 3px solid var(--text-primary);
+            outline-offset: 3px;
+        }
+
+        .order-btn-copy { display: grid; text-align: left; }
+        .order-btn-title { font-size: 0.84rem; font-weight: 700; }
+        .order-btn-icon {
+            display: grid;
+            width: 34px;
+            height: 34px;
+            flex: 0 0 auto;
+            place-items: center;
+            border-radius: 50%;
+            background-color: rgba(17, 19, 24, 0.1);
+            font-size: 1rem;
+            font-weight: 700;
         }
 
         /* Custom Order Card (Bottom highlight) */
@@ -426,9 +446,8 @@
 
             .order-btn {
                 margin-top: auto;
-                padding: 12px;
-                border-radius: 7px;
-                font-size: 0.78rem;
+                padding: 12px 15px;
+                border-radius: 9px;
             }
 
             .footer { padding-top: 6px; }
@@ -500,6 +519,6 @@
         </div>
     </div>
 
-    <script type="module" src="catalogue.js?v=2026-11-mp4-playback"></script>
+    <script type="module" src="catalogue.js?v=2026-11-enquire-to-buy"></script>
 </body>
 </html>
