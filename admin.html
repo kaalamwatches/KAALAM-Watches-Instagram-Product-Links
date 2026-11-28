@@ -136,7 +136,7 @@
 
         .summary {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: minmax(0, 1fr);
             gap: 14px;
             margin-bottom: 22px;
         }
@@ -219,7 +219,26 @@
         .product-info { min-width: 0; }
         .product-row-title { display: block; overflow: hidden; font-size: 0.87rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
         .product-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 0.72rem; }
-        .product-estimate-meta { color: var(--accent); font-weight: 700; }
+        .product-cost-breakdown {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 12px;
+            margin-top: 9px;
+            color: var(--muted);
+            font-size: 0.68rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .product-cost-item { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+        .product-cost-label { overflow-wrap: anywhere; }
+        .product-cost-item strong { color: var(--text); font-size: 0.72rem; font-weight: 600; }
+        .product-cost-total {
+            grid-column: 1 / -1;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            color: var(--accent);
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
         .product-actions { display: flex; align-items: center; gap: 5px; }
         .product-actions .button { width: 32px; min-height: 32px; border-radius: 7px; color: var(--muted); }
         .product-actions .button:hover:not(:disabled) { color: var(--accent); }
@@ -494,10 +513,6 @@
                     <span class="summary-icon" aria-hidden="true">▦</span>
                     <div><strong class="summary-value" id="product-count">0</strong><span class="summary-label">Products in catalogue</span></div>
                 </div>
-                <div class="summary-card">
-                    <span class="summary-icon" aria-hidden="true">▧</span>
-                    <div><strong class="summary-value" id="media-count">0</strong><span class="summary-label">Product media</span></div>
-                </div>
             </section>
 
             <div class="workspace">
@@ -505,7 +520,7 @@
                     <div class="panel-header">
                         <div>
                             <h2 id="catalogue-heading">Your catalogue</h2>
-                            <p>Use the arrows to change the order shown on your store.</p>
+                            <p>Cost breakdown uses current Settings rates; the estimated price excludes shipping. Use the arrows to change store order.</p>
                         </div>
                     </div>
                     <div id="product-list" class="product-list" aria-live="polite"></div>

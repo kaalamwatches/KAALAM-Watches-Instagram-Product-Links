@@ -21,7 +21,6 @@ const formMode = document.querySelector('#form-mode');
 const cancelEditButton = document.querySelector('#cancel-edit');
 const signOutButton = document.querySelector('#sign-out');
 const productCount = document.querySelector('#product-count');
-const mediaCount = document.querySelector('#media-count');
 const cropDialog = document.querySelector('#crop-dialog');
 const cropDialogHeading = document.querySelector('#crop-dialog-heading');
 const cropCanvas = document.querySelector('#crop-canvas');
@@ -59,8 +58,7 @@ const productRateFields = [
 let client;
 let currentUser;
 let products = [];
-let productEstimates = new Map();
-let productEstimateError = null;
+let pricingSettings = null;
 let editingProductId = null;
 let productRateDefaults = Object.fromEntries(productRateFields.map((field) => [field, 0]));
 let printerPowerWatts = 100;
@@ -100,14 +98,83 @@ function setStatus(element, message, isError = false, isSuccess = false) {
     element.classList.toggle('success', isSuccess && !isError);
 }
 
-function formatEstimatedPrice(estimate) {
-    if (!estimate) return 'Estimate unavailable';
-    const amount = Number(estimate.estimated_price_paise);
-    if (!Number.isFinite(amount) || !estimate.currency) return 'Estimate unavailable';
-    return `Estimated ${new Intl.NumberFormat(undefined, {
+function formatCurrencyAmount(amount, currency) {
+    return new Intl.NumberFormat(undefined, {
         style: 'currency',
-        currency: estimate.currency
-    }).format(amount / 100)} (excl. shipping)`;
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(amount);
+}
+
+function formatDuration(hours) {
+    const totalMinutes = Math.round(hours * 60);
+    const wholeHours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return [wholeHours ? `${wholeHours}h` : '', minutes ? `${minutes}m` : '']
+        .filter(Boolean)
+        .join(' ') || '0m';
+}
+
+function calculateProductCostBreakdown(product) {
+    if (!pricingSettings) return null;
+
+    const values = [
+        product.material_grams,
+        product.print_hours,
+        product.labor_hours,
+        pricingSettings.material_rate,
+        pricingSettings.machine_rate,
+        pricingSettings.electricity_rate,
+        pricingSettings.labor_rate,
+        pricingSettings.maintenance_cost,
+        pricingSettings.overhead_percent,
+        pricingSettings.markup_percent,
+        pricingSettings.shipping_cost,
+        pricingSettings.printer_power_watts
+    ].map(Number);
+    if (values.some((value) => !Number.isFinite(value) || value < 0)) return null;
+
+    const [
+        materialGrams,
+        printHours,
+        laborHours,
+        materialRate,
+        machineRate,
+        electricityRate,
+        laborRate,
+        maintenance,
+        overheadPercent,
+        markupPercent,
+        shipping,
+        printerPowerWatts
+    ] = values;
+    if (!pricingSettings.currency || printerPowerWatts === 0) return null;
+
+    const material = materialGrams * materialRate;
+    const machine = printHours * machineRate;
+    const electricityKwh = printHours * printerPowerWatts / 1000;
+    const electricity = electricityKwh * electricityRate;
+    const labor = laborHours * laborRate;
+    const directCost = material + machine + electricity + labor + maintenance;
+    const overhead = directCost * overheadPercent / 100;
+    const margin = (directCost + overhead) * markupPercent / 100;
+    const estimatedPrice = Math.round((directCost + overhead + margin) * 100) / 100;
+
+    return {
+        currency: pricingSettings.currency,
+        lines: [
+            ['Material', material],
+            [`Machine (${formatDuration(printHours)})`, machine],
+            [`EB (${electricityKwh.toFixed(3)} kWh)`, electricity],
+            [`Man-hours (${formatDuration(laborHours)})`, labor],
+            ['Maintenance', maintenance],
+            [`Overhead (${overheadPercent}%)`, overhead],
+            ['Packaging / shipping', shipping],
+            [`Margin / markup (${markupPercent}%)`, margin]
+        ],
+        estimatedPrice
+    };
 }
 
 function showLogin(message = '') {
@@ -203,26 +270,13 @@ async function loadProducts() {
 
     if (error) throw error;
     products = data;
-    const { data: estimates, error: estimateError } = await client.rpc('get_public_product_estimates');
-    productEstimateError = estimateError;
-    if (estimateError) {
-        console.error('Unable to load estimated product prices.', estimateError);
-        productEstimates = new Map();
-    } else {
-        productEstimates = new Map(estimates.map((estimate) => [estimate.product_id, estimate]));
-    }
     renderProductList();
-    setStatus(
-        pageStatus,
-        productEstimateError ? `Products loaded, but estimated prices are unavailable: ${productEstimateError.message}` : '',
-        Boolean(productEstimateError)
-    );
+    setStatus(pageStatus, '');
 }
 
 function renderProductList() {
     productList.replaceChildren();
     productCount.textContent = String(products.length);
-    mediaCount.textContent = String(products.reduce((total, product) => total + product.images.length, 0));
 
     if (products.length === 0) {
         const empty = document.createElement('div');
@@ -288,11 +342,31 @@ function renderProductList() {
         const imageCount = document.createElement('span');
         imageCount.textContent = `${product.images.length} ${product.images.length === 1 ? 'item' : 'items'}`;
         meta.appendChild(imageCount);
-        const estimate = document.createElement('span');
-        estimate.className = 'product-estimate-meta';
-        estimate.textContent = formatEstimatedPrice(productEstimates.get(product.id));
-        meta.appendChild(estimate);
         info.append(name, meta);
+
+        const breakdown = document.createElement('div');
+        breakdown.className = 'product-cost-breakdown';
+        const costData = calculateProductCostBreakdown(product);
+        if (costData) {
+            costData.lines.forEach(([label, amount]) => {
+                const item = document.createElement('span');
+                item.className = 'product-cost-item';
+                const costLabel = document.createElement('span');
+                costLabel.className = 'product-cost-label';
+                costLabel.textContent = label;
+                const costAmount = document.createElement('strong');
+                costAmount.textContent = formatCurrencyAmount(amount, costData.currency);
+                item.append(costLabel, costAmount);
+                breakdown.appendChild(item);
+            });
+            const total = document.createElement('span');
+            total.className = 'product-cost-total';
+            total.textContent = `Estimated price (excl. shipping): ${formatCurrencyAmount(costData.estimatedPrice, costData.currency)}`;
+            breakdown.appendChild(total);
+        } else {
+            breakdown.textContent = 'Cost breakdown unavailable';
+        }
+        info.appendChild(breakdown);
 
         const actions = document.createElement('div');
         actions.className = 'product-actions';
@@ -939,9 +1013,16 @@ async function saveProduct(event) {
 
 document.addEventListener('kaalam:pricing-updated', (event) => {
     productRateDefaults = event.detail;
+    pricingSettings = event.detail;
     printerPowerWatts = Number(event.detail.printer_power_watts);
     applyProductRateDefaults();
     updateProductElectricity();
+    if (products.length > 0) {
+        void loadProducts().catch((error) => {
+            console.error('Settings were updated, but product costs could not be refreshed.', error);
+            setStatus(pageStatus, `Settings were updated, but product costs could not be refreshed: ${error.message}`, true);
+        });
+    }
 });
 
 async function initialize() {
