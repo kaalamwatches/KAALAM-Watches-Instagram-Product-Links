@@ -384,6 +384,11 @@
         .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
         .settings-grid .wide { grid-column: 1 / -1; }
         .section-note { margin: 4px 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+        .visitor-summary { grid-template-columns: minmax(0, 1fr); }
+        .visitor-day-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-size: 0.82rem; }
+        .visitor-day-row:last-child { border-bottom: 0; }
+        .visitor-day-row strong { font-variant-numeric: tabular-nums; }
+        .visitor-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
         .status.error { border-color: rgba(255, 142, 142, 0.35); color: var(--error); }
         .status.success { border-color: rgba(142, 211, 162, 0.35); color: var(--success); }
 
@@ -422,7 +427,7 @@
             .topbar-actions .button { min-height: 36px; padding: 7px 9px; font-size: 0.74rem; }
             .intro { align-items: flex-start; flex-direction: column; margin-top: 27px; }
             .intro > .button { width: 100%; }
-            .admin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+            .admin-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
             .admin-tab { min-width: 0; padding: 8px 6px; font-size: 0.72rem; }
             .summary { gap: 8px; }
             .summary-card { min-height: 76px; gap: 9px; padding: 12px 10px; }
@@ -496,6 +501,7 @@
                 <button class="button admin-tab" type="button" data-admin-view="products-view" aria-current="page">Products</button>
                 <button class="button admin-tab" type="button" data-admin-view="orders-view">Print Orders</button>
                 <button class="button admin-tab" type="button" data-admin-view="settings-view">Settings</button>
+                <button class="button admin-tab" type="button" data-admin-view="visitors-view">Visitors</button>
             </nav>
 
             <section id="products-view" class="admin-view">
@@ -691,6 +697,36 @@
                     </div>
                 </section>
             </section>
+
+            <section id="visitors-view" class="admin-view" hidden>
+                <section class="intro">
+                    <div>
+                        <p class="eyebrow">STORE ANALYTICS</p>
+                        <h1>Daily visitors</h1>
+                        <p class="intro-copy">See the number of unique visitors to your storefront each day.</p>
+                    </div>
+                </section>
+                <section class="summary visitor-summary" aria-label="Today's visitor count">
+                    <div class="summary-card">
+                        <span class="summary-icon" aria-hidden="true">◷</span>
+                        <div><strong class="summary-value" id="today-visitors">—</strong><span class="summary-label">Unique visitors today</span></div>
+                    </div>
+                </section>
+                <section class="commerce-panel" aria-labelledby="visitor-history-heading">
+                    <div class="panel-header">
+                        <div><h2 id="visitor-history-heading">Last 30 days</h2><p>UTC dates; repeat visits from one IP count once per day.</p></div>
+                        <button class="button" id="visitor-refresh" type="button">Refresh</button>
+                    </div>
+                    <div class="commerce-content">
+                        <p class="section-note">Only keyed IP hashes are stored; raw IP addresses are not saved. Excluding your current network also removes its visits from the totals and excludes anyone sharing that public IP.</p>
+                        <div id="visitor-count-list" class="commerce-list" aria-live="polite"></div>
+                        <div class="visitor-actions">
+                            <button class="button button-primary" id="exclude-visitor-ip" type="button">Exclude my current IP</button>
+                        </div>
+                        <p id="visitor-status" class="form-status" role="status" aria-live="polite"></p>
+                    </div>
+                </section>
+            </section>
         </div>
 
         <dialog id="crop-dialog" class="crop-dialog" aria-labelledby="crop-dialog-heading">
@@ -723,6 +759,6 @@
             </div>
         </dialog>
     </main>
-    <script type="module" src="admin.js?v=2026-11-commerce"></script>
+    <script type="module" src="admin.js?v=2026-12-visitors"></script>
 </body>
 </html>

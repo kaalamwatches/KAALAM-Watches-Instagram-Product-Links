@@ -21,6 +21,11 @@ const formMode = document.querySelector('#form-mode');
 const cancelEditButton = document.querySelector('#cancel-edit');
 const signOutButton = document.querySelector('#sign-out');
 const productCount = document.querySelector('#product-count');
+const todayVisitors = document.querySelector('#today-visitors');
+const visitorCountList = document.querySelector('#visitor-count-list');
+const visitorRefreshButton = document.querySelector('#visitor-refresh');
+const excludeVisitorIpButton = document.querySelector('#exclude-visitor-ip');
+const visitorStatus = document.querySelector('#visitor-status');
 const cropDialog = document.querySelector('#crop-dialog');
 const cropDialogHeading = document.querySelector('#crop-dialog-heading');
 const cropCanvas = document.querySelector('#crop-canvas');
@@ -259,6 +264,86 @@ async function verifyAdministrator(user) {
         setStatus(pageStatus, `Could not load admin data: ${loadError.message}`, true);
     }
     return true;
+}
+
+function renderVisitorCounts(rows) {
+    const today = new Date().toISOString().slice(0, 10);
+    const todayRow = rows.find((row) => row.visit_date === today);
+    todayVisitors.textContent = String(todayRow ? todayRow.visitors : 0);
+    visitorCountList.replaceChildren();
+
+    if (rows.length === 0) {
+        const emptyState = document.createElement('p');
+        emptyState.className = 'commerce-empty';
+        emptyState.textContent = 'No visitor data is available yet.';
+        visitorCountList.appendChild(emptyState);
+        return;
+    }
+
+    const dateFormatter = new Intl.DateTimeFormat(undefined, {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+    });
+    rows.forEach((row) => {
+        const item = document.createElement('div');
+        item.className = 'visitor-day-row';
+        const date = document.createElement('span');
+        date.textContent = dateFormatter.format(new Date(`${row.visit_date}T12:00:00`));
+        const count = document.createElement('strong');
+        count.textContent = String(row.visitors);
+        item.append(date, count);
+        visitorCountList.appendChild(item);
+    });
+}
+
+async function loadVisitorCounts() {
+    setStatus(visitorStatus, 'Loading visitor counts...');
+    const { data, error } = await client.rpc('get_daily_visitor_counts', { p_days: 30 });
+    if (error) throw error;
+    renderVisitorCounts(data);
+    setStatus(visitorStatus, '');
+}
+
+async function sendVisitorAction(action, accessToken) {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/track-visitor`, {
+        method: 'POST',
+        headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action })
+    });
+    let result = null;
+    try {
+        result = await response.json();
+    } catch (error) {
+        console.error('Visitor analytics returned an unreadable response.', error);
+    }
+    if (!response.ok) {
+        throw new Error(result?.error || `Visitor analytics request failed (HTTP ${response.status}).`);
+    }
+    return result;
+}
+
+async function excludeCurrentVisitorIp() {
+    excludeVisitorIpButton.disabled = true;
+    setStatus(visitorStatus, 'Excluding your current network...');
+    try {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        if (!data.session) throw new Error('Your admin session has expired. Sign in again.');
+        await sendVisitorAction('exclude', data.session.access_token);
+        await loadVisitorCounts();
+        setStatus(visitorStatus, 'This network is excluded from daily visitor totals.', false, true);
+    } catch (error) {
+        console.error('Unable to exclude the current network from visitor counts.', error);
+        setStatus(visitorStatus, `Could not exclude this network: ${error.message}`, true);
+    } finally {
+        excludeVisitorIpButton.disabled = false;
+    }
 }
 
 async function loadProducts() {
@@ -1083,6 +1168,20 @@ signOutButton.addEventListener('click', async () => {
         setStatus(pageStatus, `Could not sign out: ${error.message}`, true);
     }
 });
+
+document.querySelector('[data-admin-view="visitors-view"]').addEventListener('click', () => {
+    void loadVisitorCounts().catch((error) => {
+        console.error('Unable to load visitor counts.', error);
+        setStatus(visitorStatus, `Could not load visitor counts: ${error.message}`, true);
+    });
+});
+visitorRefreshButton.addEventListener('click', () => {
+    void loadVisitorCounts().catch((error) => {
+        console.error('Unable to refresh visitor counts.', error);
+        setStatus(visitorStatus, `Could not refresh visitor counts: ${error.message}`, true);
+    });
+});
+excludeVisitorIpButton.addEventListener('click', excludeCurrentVisitorIp);
 
 productForm.addEventListener('submit', saveProduct);
 ['print_hours', 'labor_hours'].forEach((field) => {

@@ -314,6 +314,26 @@ function renderProducts(products, estimates = new Map()) {
     if (target) target.scrollIntoView({ block: 'start' });
 }
 
+async function trackVisitor() {
+    if (!isSupabaseConfigured) return;
+
+    try {
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/track-visitor`, {
+            method: 'POST',
+            headers: {
+                apikey: SUPABASE_ANON_KEY,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ action: 'track' })
+        });
+        if (!response.ok) {
+            console.error(`Visitor tracking failed (HTTP ${response.status}).`);
+        }
+    } catch (error) {
+        console.error('Unable to record this storefront visit.', error);
+    }
+}
+
 async function loadProducts() {
     if (!isSupabaseConfigured) {
         renderProducts(fallbackProducts);
@@ -344,4 +364,5 @@ async function loadProducts() {
     }
 }
 
+void trackVisitor();
 loadProducts();
