@@ -3,7 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KAALAM | Watches & 3D Printing Lab</title>
+    <title>KAALAM Watches | 3D-Printed Watch Accessories</title>
+    <meta name="description" content="Explore KAALAM's watchmaking and custom 3D-printing catalogue. Browse product photos and ask about an item through Instagram DM.">
+    <link rel="canonical" href="https://kaalamwatches.github.io/KAALAM-Watches-Instagram-Product-Links/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="KAALAM Watches">
+    <meta property="og:title" content="KAALAM Watches | 3D-Printed Watch Accessories">
+    <meta property="og:description" content="Explore KAALAM's watchmaking and custom 3D-printing catalogue. Ask about products through Instagram DM.">
+    <meta property="og:url" content="https://kaalamwatches.github.io/KAALAM-Watches-Instagram-Product-Links/">
+    <meta property="og:image" content="https://kaalamwatches.github.io/KAALAM-Watches-Instagram-Product-Links/banner.jpg">
+    <meta property="og:image:alt" content="KAALAM Watches and 3D printing">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KAALAM Watches | 3D-Printed Watch Accessories">
+    <meta name="twitter:description" content="Explore KAALAM's watchmaking and custom 3D-printing catalogue. Ask about products through Instagram DM.">
+    <meta name="twitter:image" content="https://kaalamwatches.github.io/KAALAM-Watches-Instagram-Product-Links/banner.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
@@ -88,6 +101,21 @@
             font-size: 0.85rem;
             color: var(--text-secondary);
             line-height: 1.4;
+        }
+
+        .profile-details h1 {
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+            line-height: 1.2;
+        }
+
+        .store-intro {
+            width: 100%;
+            margin: -12px 0 24px;
+            color: var(--text-secondary);
+            font-size: 0.84rem;
+            line-height: 1.55;
+            text-align: center;
         }
 
         .badge {
@@ -475,7 +503,14 @@
 
             .profile-details { min-width: 0; }
 
+            .profile-details h1 { font-size: 1.7rem; }
             .tagline { font-size: 1rem; }
+            .store-intro {
+                max-width: 720px;
+                margin: -18px auto 34px;
+                font-size: 0.95rem;
+                text-align: left;
+            }
 
             .badge {
                 margin-top: 12px;
@@ -571,21 +606,24 @@
         
         <!-- Header Banner -->
         <div class="banner-container">
-            <img src="banner.jpg" alt="Kaalam Banner" class="banner-img" onerror="this.style.display='none'">
+            <img src="banner.jpg" alt="KAALAM Watches and 3D printing" class="banner-img" onerror="this.style.display='none'">
         </div>
 
         <!-- Profile Section -->
-        <div class="profile">
-            <img src="logo.jpg" alt="Kaalam Logo" class="logo-img" onerror="this.src='https://via.placeholder.com/150/141820/D4AF37?text=K'">
+        <header class="profile">
+            <img src="logo.jpg" alt="KAALAM Watches logo" class="logo-img" onerror="this.src='https://via.placeholder.com/150/141820/D4AF37?text=K'">
             <div class="profile-details">
+                <h1>KAALAM Watches &amp; 3D Printing Lab</h1>
                 <p class="tagline">Independent Watchmaking & Custom 3D Printing</p>
                 <span class="badge">📍 Tamil Nadu, India</span>
             </div>
-        </div>
+        </header>
+
+        <p class="store-intro">Explore 3D-printed watch accessories and prototypes. Browse product photos and message KAALAM on Instagram for product enquiries.</p>
 
         <!-- Quick Links -->
-        <div class="links-group">
-            <a href="https://ig.me/m/kaalamwatches" class="link-card" target="_blank">
+        <nav class="links-group" aria-label="KAALAM links">
+            <a href="https://ig.me/m/kaalamwatches" class="link-card" target="_blank" rel="noopener noreferrer">
                 <div class="link-content">
                     <span>💬</span>
                     <span>DM on Instagram for Orders</span>
@@ -593,18 +631,18 @@
                 <span class="arrow">→</span>
             </a>
 
-            <a href="https://instagram.com/kaalamwatches" class="link-card" target="_blank">
+            <a href="https://instagram.com/kaalamwatches" class="link-card" target="_blank" rel="noopener noreferrer">
                 <div class="link-content">
                     <span>⌚</span>
                     <span>Kaalam Prototype Gallery</span>
                 </div>
                 <span class="arrow">→</span>
             </a>
-        </div>
+        </nav>
 
         <!-- Catalogue Header -->
         <div class="section-header">
-            <span class="section-title">3D Printing Catalogue</span>
+            <h2 class="section-title">3D Printing Catalogue</h2>
             <span style="font-size: 0.72rem; color: var(--text-secondary);">Swipe photos ➔</span>
         </div>
 
@@ -626,6 +664,6 @@
             <a id="inquiry-continue" class="inquiry-continue" target="_blank" rel="noopener noreferrer">Continue to Instagram</a>
         </div>
     </dialog>
-    <script type="module" src="catalogue.js?v=2026-12-daily-visitors"></script>
+    <script type="module" src="catalogue.js?v=2026-12-seo-campaign-attribution"></script>
 </body>
 </html>

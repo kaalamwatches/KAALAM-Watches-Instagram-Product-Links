@@ -45,7 +45,10 @@ function isVideoSource(source) {
 
 function getProductPageUrl(productId) {
     const url = new URL(window.location.href);
-    url.search = '';
+    const campaignParameters = ['utm_source', 'utm_medium', 'utm_campaign'];
+    Array.from(url.searchParams.keys()).forEach((parameter) => {
+        if (!campaignParameters.includes(parameter)) url.searchParams.delete(parameter);
+    });
     url.hash = `product-${productId}`;
     return url.href;
 }
@@ -226,7 +229,7 @@ function createCarousel(container, card, title) {
 function renderProducts(products, estimates = new Map()) {
     catalogue.replaceChildren();
 
-    products.forEach((product) => {
+    products.forEach((product, productIndex) => {
         const card = document.createElement('article');
         card.className = 'item-card';
         card.id = `product-${product.id}`;
@@ -251,9 +254,11 @@ function renderProducts(products, estimates = new Map()) {
             } else {
                 media = document.createElement('img');
                 media.src = source;
-                media.alt = `${product.title} View ${index + 1}`;
+                media.alt = `${product.title} product image ${index + 1}`;
                 media.className = 'product-img';
-                media.loading = 'lazy';
+                media.loading = productIndex === 0 && index === 0 ? 'eager' : 'lazy';
+                media.decoding = 'async';
+                if (productIndex === 0 && index === 0) media.fetchPriority = 'high';
             }
             imageContainer.appendChild(media);
         });

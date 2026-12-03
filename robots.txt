@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kaalamwatches.github.io/KAALAM-Watches-Instagram-Product-Links/sitemap.xml

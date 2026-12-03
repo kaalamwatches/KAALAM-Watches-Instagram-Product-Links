@@ -33,3 +33,9 @@ Select up to 8 product media files total at a time: JPEG, PNG, or WebP images (8
 The public storefront receives only the storefront product columns plus the computed price estimate and currency from the RPC. Print metrics and all other commerce data are protected by row-level security and are accessible only to signed-in users listed in `admin_users`; visitor counts are returned only to an authorized admin. `admin.html` is not a substitute for authentication: do not add Supabase secret/service-role keys or passwords to the repository.
 
 The URL and public anon/publishable key are safe to publish. Do not commit passwords, access tokens, or Supabase secret/service-role keys. To remove an administrator, delete their row from `public.admin_users` and disable/delete their Supabase Auth account.
+
+## 3. Search and campaign measurement
+
+After deploying the storefront, verify the site in Google Search Console and submit `https://kaalamwatches.github.io/KAALAM-Watches-Instagram-Product-Links/sitemap.xml`. The sitemap currently lists only the public storefront homepage; `admin.html` is marked `noindex`.
+
+Use stable, lowercase campaign tags on shared storefront links. For example, an Instagram profile link can use `?utm_source=instagram&utm_medium=social&utm_campaign=profile_bio`. Product-specific enquiry links retain only `utm_source`, `utm_medium`, and `utm_campaign`, so unrelated query parameters are not passed into the Instagram message. Do not put customer or other personal identifiers in campaign URLs. Treat enquiry clicks as intent; record confirmed orders separately.
