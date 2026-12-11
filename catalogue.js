@@ -31,11 +31,52 @@ const catalogue = document.querySelector('#catalogue');
 const status = document.querySelector('#catalogue-status');
 const watchCatalogue = document.querySelector('#watch-collection');
 const watchStatus = document.querySelector('#watch-collection-status');
+const watchBrandFilter = document.querySelector('#watch-brand-filter');
 const inquiryDialog = document.querySelector('#inquiry-dialog');
 const inquiryDialogStatus = document.querySelector('#inquiry-dialog-status');
 const inquiryMessagePreview = document.querySelector('#inquiry-message-preview');
 const inquiryContinue = document.querySelector('#inquiry-continue');
 const inquiryClose = document.querySelector('#inquiry-close');
+let loadedWatches = [];
+
+function normalizeBrand(brand) {
+    return String(brand || '').trim().toLowerCase();
+}
+
+function populateWatchBrandFilter(watches) {
+    const previousSelection = watchBrandFilter.value;
+    const brands = new Map();
+    watches.forEach((watch) => {
+        const label = String(watch.brand || '').trim();
+        const key = normalizeBrand(label);
+        if (key && !brands.has(key)) brands.set(key, label);
+    });
+
+    watchBrandFilter.replaceChildren(new Option('All brands', ''));
+    Array.from(brands.entries())
+        .sort((left, right) => left[1].localeCompare(right[1]))
+        .forEach(([key, label]) => watchBrandFilter.add(new Option(label, key)));
+    watchBrandFilter.value = brands.has(previousSelection) ? previousSelection : '';
+    watchBrandFilter.disabled = brands.size === 0;
+}
+
+function applyWatchBrandFilter() {
+    const selectedBrand = watchBrandFilter.value;
+    const cards = Array.from(watchCatalogue.querySelectorAll('.watch-card'));
+    let visibleCount = 0;
+    cards.forEach((card) => {
+        const isVisible = !selectedBrand || card.dataset.brandKey === selectedBrand;
+        card.hidden = !isVisible;
+        if (isVisible) visibleCount += 1;
+    });
+
+    if (loadedWatches.length > 0 && visibleCount === 0) {
+        const selectedLabel = watchBrandFilter.options[watchBrandFilter.selectedIndex].textContent;
+        watchStatus.textContent = `No watches found for ${selectedLabel}.`;
+    } else {
+        watchStatus.textContent = '';
+    }
+}
 
 function getSafeAffiliateUrl(source, retailer) {
     try {
@@ -48,7 +89,7 @@ function getSafeAffiliateUrl(source, retailer) {
     }
 }
 
-function createMarketplaceLink(watch, retailer, mark, source) {
+function createMarketplaceLink(watch, retailer, iconPath, source) {
     const url = getSafeAffiliateUrl(source, retailer);
     if (!url) return null;
     const link = document.createElement('a');
@@ -60,13 +101,15 @@ function createMarketplaceLink(watch, retailer, mark, source) {
     link.setAttribute('aria-label', `View ${watch.title} on ${retailer} (affiliate link)`);
     const name = document.createElement('span');
     name.className = 'marketplace-name';
-    const markElement = document.createElement('span');
-    markElement.className = 'marketplace-mark';
-    markElement.setAttribute('aria-hidden', 'true');
-    markElement.textContent = mark;
+    const icon = document.createElement('img');
+    icon.className = 'marketplace-logo';
+    icon.src = new URL(iconPath, import.meta.url).href;
+    icon.alt = '';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.decoding = 'async';
     const label = document.createElement('span');
     label.textContent = retailer;
-    name.append(markElement, label);
+    name.append(icon, label);
     const arrow = document.createElement('span');
     arrow.className = 'marketplace-arrow';
     arrow.setAttribute('aria-hidden', 'true');
@@ -87,6 +130,7 @@ function renderWatches(watches) {
         const card = document.createElement('article');
         card.className = 'item-card watch-card';
         card.id = `watch-${watch.id}`;
+        card.dataset.brandKey = normalizeBrand(watch.brand);
         const imageContainer = document.createElement('div');
         imageContainer.className = 'product-scroll-container';
         images.forEach((source, imageIndex) => {
@@ -114,12 +158,12 @@ function renderWatches(watches) {
         const links = document.createElement('div');
         links.className = 'watch-marketplace-links';
         [
-            ['amazon_affiliate_url', 'Amazon', 'A'],
-            ['flipkart_affiliate_url', 'Flipkart', 'F'],
-            ['myntra_affiliate_url', 'Myntra', 'M']
-        ].forEach(([field, retailer, mark]) => {
+            ['amazon_affiliate_url', 'Amazon', './assets/marketplace-icons/amazon.ico'],
+            ['flipkart_affiliate_url', 'Flipkart', './assets/marketplace-icons/flipkart.png'],
+            ['myntra_affiliate_url', 'Myntra', './assets/marketplace-icons/myntra.png']
+        ].forEach(([field, retailer, iconPath]) => {
             if (!watch[field]) return;
-            const link = createMarketplaceLink(watch, retailer, mark, watch[field]);
+            const link = createMarketplaceLink(watch, retailer, iconPath, watch[field]);
             if (link) links.appendChild(link);
         });
 
@@ -237,7 +281,8 @@ function createCarousel(container, card, title) {
 
     function startTimer() {
         clearInterval(timer);
-        if (images.length < 2 || (cardVisible && images[currentIndex].tagName === 'VIDEO')) return;
+        timer = null;
+        if (!cardVisible || images.length < 2 || images[currentIndex].tagName === 'VIDEO') return;
         timer = setInterval(() => showImage(currentIndex + 1), 3000);
     }
 
@@ -254,7 +299,7 @@ function createCarousel(container, card, title) {
             }
         });
 
-        if (cardVisible && images[currentIndex].tagName === 'VIDEO') {
+        if (!cardVisible || images[currentIndex].tagName === 'VIDEO') {
             clearInterval(timer);
             timer = null;
         } else if (!timer) {
@@ -489,10 +534,11 @@ async function loadWatchCollection() {
             .order('sort_order', { ascending: true })
             .order('created_at', { ascending: true });
         if (error) throw error;
-        renderWatches(data || []);
-        watchStatus.textContent = data && data.length
-            ? ''
-            : 'No watches are available yet.';
+        loadedWatches = data || [];
+        populateWatchBrandFilter(loadedWatches);
+        renderWatches(loadedWatches);
+        applyWatchBrandFilter();
+        if (loadedWatches.length === 0) watchStatus.textContent = 'No watches are available yet.';
     } catch (error) {
         console.error('Unable to load the public watch collection.', error);
         watchStatus.textContent = 'The Watch Collection could not be loaded. Please try again later.';
@@ -526,6 +572,8 @@ function initializeCollectionTabs() {
         });
     });
 }
+
+watchBrandFilter.addEventListener('change', applyWatchBrandFilter);
 
 void trackVisitor();
 loadProducts();

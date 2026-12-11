@@ -197,6 +197,31 @@
             color: var(--accent-color);
         }
 
+        .watch-filter {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: -4px 0 16px;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+        }
+
+        .watch-filter label { flex: 0 0 auto; margin: 0; }
+        .watch-filter select {
+            width: min(230px, 60%);
+            min-width: 0;
+            min-height: 44px;
+            padding: 9px 34px 9px 11px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            font: inherit;
+        }
+
+        .watch-filter select:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; }
+
         .store-tabs {
             display: grid;
             width: 100%;
@@ -397,18 +422,7 @@
         .watch-marketplace-link:hover { border-color: var(--accent-color); background: var(--card-hover); }
         .watch-marketplace-link:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; }
         .marketplace-name { display: flex; min-width: 0; align-items: center; gap: 7px; }
-        .marketplace-mark {
-            display: grid;
-            width: 25px;
-            height: 25px;
-            flex: 0 0 auto;
-            place-items: center;
-            border: 1px solid rgba(212, 175, 55, 0.42);
-            border-radius: 50%;
-            color: var(--accent-color);
-            font-size: 0.59rem;
-            font-weight: 700;
-        }
+        .marketplace-logo { display: block; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 5px; background: #fff; object-fit: contain; }
         .marketplace-arrow { flex: 0 0 auto; color: var(--text-secondary); }
 
         .order-btn {
@@ -737,7 +751,7 @@
 
         <nav class="store-tabs" role="tablist" aria-label="Store collections">
             <button class="store-tab" id="store-tab" type="button" role="tab" aria-selected="true" aria-controls="store-panel" tabindex="0">Store</button>
-            <button class="store-tab" id="watch-tab" type="button" role="tab" aria-selected="false" aria-controls="watch-panel" tabindex="-1">Watch Collection</button>
+            <button class="store-tab" id="watch-tab" type="button" role="tab" aria-selected="false" aria-controls="watch-panel" tabindex="-1">My Watch Collection</button>
         </nav>
 
         <section class="collection-panel" id="store-panel" role="tabpanel" aria-labelledby="store-tab" tabindex="0">
@@ -751,6 +765,12 @@
         <section class="collection-panel" id="watch-panel" role="tabpanel" aria-labelledby="watch-tab" tabindex="0" hidden>
             <div class="section-header">
                 <h2 class="section-title">Watch Collection</h2>
+            </div>
+            <div class="watch-filter">
+                <label for="watch-brand-filter">Filter by brand</label>
+                <select id="watch-brand-filter" aria-label="Filter watches by brand" disabled>
+                    <option value="">All brands</option>
+                </select>
             </div>
             <div class="catalogue-grid watch-grid" id="watch-collection" aria-live="polite"></div>
             <p class="catalogue-status" id="watch-collection-status" role="status" aria-live="polite"></p>
@@ -771,6 +791,6 @@
             <a id="inquiry-continue" class="inquiry-continue" target="_blank" rel="noopener noreferrer">Continue to Instagram</a>
         </div>
     </dialog>
-    <script type="module" src="catalogue.js?v=2026-12-watch-collection"></script>
+    <script type="module" src="catalogue.js?v=2026-12-brand-filter"></script>
 </body>
 </html>

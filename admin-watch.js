@@ -82,6 +82,22 @@ function renderWatchImages() {
         const name = document.createElement('span');
         name.className = 'watch-image-name';
         name.textContent = item.file ? item.file.name : `Photo ${index + 1}`;
+        const actions = document.createElement('div');
+        actions.className = 'watch-image-actions';
+        const moveUp = document.createElement('button');
+        moveUp.className = 'button watch-image-move';
+        moveUp.type = 'button';
+        moveUp.textContent = '↑';
+        moveUp.disabled = index === 0;
+        moveUp.setAttribute('aria-label', `Move photo ${index + 1} up`);
+        moveUp.addEventListener('click', () => moveWatchImage(index, -1));
+        const moveDown = document.createElement('button');
+        moveDown.className = 'button watch-image-move';
+        moveDown.type = 'button';
+        moveDown.textContent = '↓';
+        moveDown.disabled = index === watchImages.length - 1;
+        moveDown.setAttribute('aria-label', `Move photo ${index + 1} down`);
+        moveDown.addEventListener('click', () => moveWatchImage(index, 1));
         const remove = document.createElement('button');
         remove.className = 'button watch-image-remove';
         remove.type = 'button';
@@ -92,9 +108,25 @@ function renderWatchImages() {
             watchImages.splice(index, 1);
             renderWatchImages();
         });
-        row.append(image, name, remove);
+        actions.append(moveUp, moveDown, remove);
+        row.append(image, name, actions);
         watchImageGallery.appendChild(row);
     });
+}
+
+function moveWatchImage(index, offset) {
+    const targetIndex = index + offset;
+    if (targetIndex < 0 || targetIndex >= watchImages.length) return;
+    const [image] = watchImages.splice(index, 1);
+    watchImages.splice(targetIndex, 0, image);
+    renderWatchImages();
+    const targetRow = watchImageGallery.children[targetIndex];
+    const preferredButton = targetRow.querySelectorAll('.watch-image-move')[offset < 0 ? 0 : 1];
+    const focusTarget = preferredButton.disabled
+        ? targetRow.querySelector('.watch-image-remove')
+        : preferredButton;
+    focusTarget.focus();
+    setWatchStatus(watchFormStatus, `Photo moved to position ${targetIndex + 1}.`);
 }
 
 function validateSelectedImages(files) {

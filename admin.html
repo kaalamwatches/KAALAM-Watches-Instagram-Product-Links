@@ -272,6 +272,9 @@
         .watch-image-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 54px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-input); }
         .watch-image-thumb { display: block; width: 42px; height: 50px; border-radius: 5px; background: var(--surface-raised); object-fit: cover; }
         .watch-image-name { overflow: hidden; color: var(--muted); font-size: 0.7rem; text-overflow: ellipsis; white-space: nowrap; }
+        .watch-image-actions { display: flex; align-items: center; gap: 4px; }
+        .watch-image-move { width: 30px; min-height: 30px; padding: 0; font-size: 0.85rem; }
+        .watch-image-move:disabled { opacity: 0.38; cursor: not-allowed; }
         .watch-image-remove { min-height: 30px; padding: 5px 8px; color: var(--error); font-size: 0.7rem; }
 
         .editor-panel { position: sticky; top: 18px; }
@@ -702,7 +705,7 @@
 
                                 <label for="watch-photos">Watch photos <span class="field-hint">JPEG, PNG or WebP · up to 8</span></label>
                                 <input id="watch-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-                                <p class="hint">Each photo must be 8 MB or smaller. The first photo is shown first.</p>
+                                <p class="hint">Each photo must be 8 MB or smaller. Use the arrows to reorder photos; the first photo is shown first.</p>
                                 <div id="watch-image-gallery" class="watch-image-gallery" aria-label="Watch photos in display order" aria-live="polite"></div>
 
                                 <label class="watch-publish-toggle" for="watch-published">
