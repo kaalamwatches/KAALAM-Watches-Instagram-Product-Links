@@ -29,11 +29,114 @@ const fallbackProducts = [
 
 const catalogue = document.querySelector('#catalogue');
 const status = document.querySelector('#catalogue-status');
+const watchCatalogue = document.querySelector('#watch-collection');
+const watchStatus = document.querySelector('#watch-collection-status');
 const inquiryDialog = document.querySelector('#inquiry-dialog');
 const inquiryDialogStatus = document.querySelector('#inquiry-dialog-status');
 const inquiryMessagePreview = document.querySelector('#inquiry-message-preview');
 const inquiryContinue = document.querySelector('#inquiry-continue');
 const inquiryClose = document.querySelector('#inquiry-close');
+
+function getSafeAffiliateUrl(source, retailer) {
+    try {
+        const url = new URL(source);
+        if (url.protocol !== 'https:') throw new Error('Affiliate links must use HTTPS.');
+        return url.href;
+    } catch (error) {
+        console.error(`Ignoring an invalid ${retailer} affiliate link.`, error);
+        return null;
+    }
+}
+
+function createMarketplaceLink(watch, retailer, mark, source) {
+    const url = getSafeAffiliateUrl(source, retailer);
+    if (!url) return null;
+    const link = document.createElement('a');
+    link.className = 'watch-marketplace-link';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'sponsored noopener noreferrer';
+    link.referrerPolicy = 'no-referrer';
+    link.setAttribute('aria-label', `View ${watch.title} on ${retailer} (affiliate link)`);
+    const name = document.createElement('span');
+    name.className = 'marketplace-name';
+    const markElement = document.createElement('span');
+    markElement.className = 'marketplace-mark';
+    markElement.setAttribute('aria-hidden', 'true');
+    markElement.textContent = mark;
+    const label = document.createElement('span');
+    label.textContent = retailer;
+    name.append(markElement, label);
+    const arrow = document.createElement('span');
+    arrow.className = 'marketplace-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '↗';
+    link.append(name, arrow);
+    return link;
+}
+
+function renderWatches(watches) {
+    watchCatalogue.replaceChildren();
+    watches.forEach((watch, watchIndex) => {
+        const images = Array.isArray(watch.images) ? watch.images.filter((source) => typeof source === 'string' && source.trim()) : [];
+        if (images.length === 0 || !watch.description?.trim()) {
+            console.error(`Published watch "${watch.title}" is missing a photo or description.`);
+            return;
+        }
+
+        const card = document.createElement('article');
+        card.className = 'item-card watch-card';
+        card.id = `watch-${watch.id}`;
+        const imageContainer = document.createElement('div');
+        imageContainer.className = 'product-scroll-container';
+        images.forEach((source, imageIndex) => {
+            const image = document.createElement('img');
+            image.src = source;
+            image.alt = `${watch.title} photo ${imageIndex + 1}`;
+            image.className = 'product-img';
+            image.loading = watchIndex === 0 && imageIndex === 0 ? 'eager' : 'lazy';
+            image.decoding = 'async';
+            if (watchIndex === 0 && imageIndex === 0) image.fetchPriority = 'high';
+            imageContainer.appendChild(image);
+        });
+
+        const details = document.createElement('div');
+        details.className = 'item-details';
+        const brand = document.createElement('span');
+        brand.className = 'watch-brand';
+        brand.textContent = watch.brand;
+        const title = document.createElement('h3');
+        title.className = 'item-title';
+        title.textContent = watch.title;
+        const description = document.createElement('p');
+        description.className = 'item-desc';
+        description.textContent = watch.description;
+        const links = document.createElement('div');
+        links.className = 'watch-marketplace-links';
+        [
+            ['amazon_affiliate_url', 'Amazon', 'A'],
+            ['flipkart_affiliate_url', 'Flipkart', 'F'],
+            ['myntra_affiliate_url', 'Myntra', 'M']
+        ].forEach(([field, retailer, mark]) => {
+            if (!watch[field]) return;
+            const link = createMarketplaceLink(watch, retailer, mark, watch[field]);
+            if (link) links.appendChild(link);
+        });
+
+        details.append(brand, title, description);
+        if (links.childElementCount) {
+            details.appendChild(links);
+        } else {
+            const noLinks = document.createElement('p');
+            noLinks.className = 'item-desc watch-no-links';
+            noLinks.textContent = 'Affiliate links will be added soon.';
+            details.appendChild(noLinks);
+        }
+        card.append(imageContainer, details);
+        watchCatalogue.appendChild(card);
+        createCarousel(imageContainer, card, watch.title);
+    });
+}
 
 function isVideoSource(source) {
     try {
@@ -369,5 +472,62 @@ async function loadProducts() {
     }
 }
 
+async function loadWatchCollection() {
+    watchStatus.textContent = 'Loading watch collection...';
+    if (!isSupabaseConfigured) {
+        watchStatus.textContent = 'Watch Collection is unavailable until Supabase is configured.';
+        return;
+    }
+
+    try {
+        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+        const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data, error } = await client
+            .from('watch_collection')
+            .select('id, brand, title, description, images, amazon_affiliate_url, flipkart_affiliate_url, myntra_affiliate_url, sort_order')
+            .eq('is_published', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: true });
+        if (error) throw error;
+        renderWatches(data || []);
+        watchStatus.textContent = data && data.length
+            ? ''
+            : 'No watches are available yet.';
+    } catch (error) {
+        console.error('Unable to load the public watch collection.', error);
+        watchStatus.textContent = 'The Watch Collection could not be loaded. Please try again later.';
+    }
+}
+
+function initializeCollectionTabs() {
+    const tabs = Array.from(document.querySelectorAll('.store-tab'));
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls')));
+    const activate = (index, moveFocus = false) => {
+        tabs.forEach((tab, tabIndex) => {
+            const selected = tabIndex === index;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            panels[tabIndex].hidden = !selected;
+        });
+        if (moveFocus) tabs[index].focus();
+    };
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activate(index));
+        tab.addEventListener('keydown', (event) => {
+            let nextIndex = index;
+            if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+            else if (event.key === 'ArrowLeft') nextIndex = (index + tabs.length - 1) % tabs.length;
+            else if (event.key === 'Home') nextIndex = 0;
+            else if (event.key === 'End') nextIndex = tabs.length - 1;
+            else return;
+            event.preventDefault();
+            activate(nextIndex, true);
+        });
+    });
+}
+
 void trackVisitor();
 loadProducts();
+loadWatchCollection();
+initializeCollectionTabs();

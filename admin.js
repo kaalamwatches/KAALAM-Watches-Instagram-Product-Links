@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase-config.js';
 import initializeCommerceAdmin from './admin-commerce.js';
+import initializeWatchAdmin from './admin-watch.js';
 
 const loginPanel = document.querySelector('#login-panel');
 const loginForm = document.querySelector('#login-form');
@@ -259,6 +260,7 @@ async function verifyAdministrator(user) {
     try {
         await initializeCommerceAdmin(client, user);
         await loadProducts();
+        await initializeWatchAdmin(client, user);
     } catch (loadError) {
         console.error('Unable to load admin data for this administrator.', loadError);
         setStatus(pageStatus, `Could not load admin data: ${loadError.message}`, true);

@@ -247,6 +247,32 @@
         .product-actions .delete-button:hover:not(:disabled) { border-color: rgba(255, 142, 142, 0.55); color: var(--error); }
         .empty-state { padding: 36px 16px; color: var(--muted); text-align: center; }
         .empty-state-icon { display: block; margin-bottom: 9px; color: var(--accent); font-size: 1.5rem; }
+        .watch-admin-row {
+            display: grid;
+            grid-template-columns: 64px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            min-height: 88px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .watch-admin-row:last-child { border-bottom: 0; }
+        .watch-admin-row.is-editing { margin: 0 -9px; padding-right: 9px; padding-left: 9px; border-radius: 9px; background: var(--accent-soft); }
+        .watch-admin-thumb { width: 58px; height: 58px; }
+        .watch-admin-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+        .watch-admin-actions .button { min-height: 34px; padding: 6px 9px; font-size: 0.73rem; }
+        .watch-admin-actions .delete-button { color: var(--error); }
+        .watch-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+        .watch-links-fieldset { min-width: 0; margin: 16px 0 4px; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: 9px; }
+        .watch-links-fieldset legend { padding: 0 6px; color: var(--accent); font-size: 0.76rem; font-weight: 700; }
+        .watch-links-fieldset label:first-of-type { margin-top: 5px; }
+        .watch-publish-toggle { display: flex; align-items: center; gap: 9px; margin-top: 17px; color: var(--text); font-size: 0.75rem; line-height: 1.4; }
+        .watch-publish-toggle input { display: inline-block; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+        .watch-image-gallery { display: grid; gap: 7px; margin-top: 9px; }
+        .watch-image-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 54px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-input); }
+        .watch-image-thumb { display: block; width: 42px; height: 50px; border-radius: 5px; background: var(--surface-raised); object-fit: cover; }
+        .watch-image-name { overflow: hidden; color: var(--muted); font-size: 0.7rem; text-overflow: ellipsis; white-space: nowrap; }
+        .watch-image-remove { min-height: 30px; padding: 5px 8px; color: var(--error); font-size: 0.7rem; }
 
         .editor-panel { position: sticky; top: 18px; }
         .editor-content { padding: 19px 20px 20px; }
@@ -427,8 +453,8 @@
             .topbar-actions .button { min-height: 36px; padding: 7px 9px; font-size: 0.74rem; }
             .intro { align-items: flex-start; flex-direction: column; margin-top: 27px; }
             .intro > .button { width: 100%; }
-            .admin-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-            .admin-tab { min-width: 0; padding: 8px 6px; font-size: 0.72rem; }
+            .admin-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+            .admin-tab { min-width: 0; min-height: 44px; padding: 7px 4px; font-size: 0.67rem; line-height: 1.2; }
             .summary { gap: 8px; }
             .summary-card { min-height: 76px; gap: 9px; padding: 12px 10px; }
             .summary-icon { width: 34px; height: 34px; font-size: 0.95rem; }
@@ -443,6 +469,11 @@
             .product-actions { grid-column: 3; margin-top: -3px; }
             .product-actions .button { width: 30px; min-height: 30px; }
             .product-actions .edit-button { width: auto; }
+            .watch-admin-row { grid-template-columns: 48px minmax(0, 1fr); gap: 8px; }
+            .watch-admin-thumb { width: 46px; height: 46px; }
+            .watch-admin-actions { grid-column: 2; justify-content: flex-start; margin-top: -4px; }
+            .watch-admin-actions .button { min-height: 32px; }
+            .watch-form-grid { grid-template-columns: minmax(0, 1fr); }
             .editor-content { padding: 16px 14px; }
             .gallery-item { grid-template-columns: 20px 38px minmax(0, 1fr) auto; gap: 6px; }
             .gallery-thumb { width: 38px; height: 50px; }
@@ -499,6 +530,7 @@
         <div id="dashboard" hidden>
             <nav id="admin-tabs" class="admin-tabs" aria-label="Admin sections">
                 <button class="button admin-tab" type="button" data-admin-view="products-view" aria-current="page">Products</button>
+                <button class="button admin-tab" type="button" data-admin-view="watch-collection-view">Watches</button>
                 <button class="button admin-tab" type="button" data-admin-view="orders-view">Print Orders</button>
                 <button class="button admin-tab" type="button" data-admin-view="settings-view">Settings</button>
                 <button class="button admin-tab" type="button" data-admin-view="visitors-view">Visitors</button>
@@ -603,6 +635,91 @@
                     </div>
                 </section>
             </div>
+            </section>
+
+            <section id="watch-collection-view" class="admin-view" hidden>
+                <section class="intro">
+                    <div>
+                        <p class="eyebrow">STORE MANAGEMENT</p>
+                        <h1>Watch Collection</h1>
+                        <p class="intro-copy">Manage your personal watch listings, photos, and affiliate links. Drafts stay hidden until they have a photo and description.</p>
+                    </div>
+                    <button class="button button-primary" id="new-watch" type="button"><span aria-hidden="true">＋</span> Add a watch</button>
+                </section>
+
+                <div class="workspace">
+                    <section class="panel" aria-labelledby="watch-list-heading">
+                        <div class="panel-header">
+                            <div>
+                                <h2 id="watch-list-heading">Your watches</h2>
+                                <p>Only published watches with a photo and description appear in the collection.</p>
+                            </div>
+                        </div>
+                        <div id="watch-list" class="product-list watch-list" aria-live="polite"></div>
+                    </section>
+
+                    <section class="panel editor-panel" id="watch-editor" aria-labelledby="watch-form-heading">
+                        <div class="panel-header">
+                            <div>
+                                <h2 id="watch-form-heading">Add a watch</h2>
+                                <p>Purchase cost is visible only in this admin screen.</p>
+                            </div>
+                        </div>
+                        <div class="editor-content">
+                            <form id="watch-form">
+                                <div class="watch-form-grid">
+                                    <label for="watch-brand">Brand <span class="field-hint">Required</span>
+                                        <input id="watch-brand" name="brand" maxlength="80" required>
+                                    </label>
+                                    <label for="watch-title">Watch title <span class="field-hint">Required</span>
+                                        <input id="watch-title" name="title" maxlength="180" required>
+                                    </label>
+                                </div>
+                                <label for="watch-description">Description <span class="field-hint">Required to publish</span></label>
+                                <textarea id="watch-description" name="description" maxlength="2000" placeholder="Describe the watch for your collection."></textarea>
+
+                                <div class="watch-form-grid">
+                                    <label for="watch-purchase-cost">Purchase cost (INR, admin only)
+                                        <input id="watch-purchase-cost" name="purchase_cost" type="number" min="0" step="0.01" inputmode="decimal">
+                                    </label>
+                                    <label for="watch-sort-order">Display order
+                                        <input id="watch-sort-order" name="sort_order" type="number" step="1" value="0">
+                                    </label>
+                                </div>
+
+                                <fieldset class="watch-links-fieldset">
+                                    <legend>Affiliate links</legend>
+                                    <label for="watch-amazon-link">Amazon affiliate URL
+                                        <input id="watch-amazon-link" name="amazon_affiliate_url" type="url" inputmode="url" placeholder="https://...">
+                                    </label>
+                                    <label for="watch-flipkart-link">Flipkart affiliate URL
+                                        <input id="watch-flipkart-link" name="flipkart_affiliate_url" type="url" inputmode="url" placeholder="https://...">
+                                    </label>
+                                    <label for="watch-myntra-link">Myntra affiliate URL
+                                        <input id="watch-myntra-link" name="myntra_affiliate_url" type="url" inputmode="url" placeholder="https://...">
+                                    </label>
+                                </fieldset>
+
+                                <label for="watch-photos">Watch photos <span class="field-hint">JPEG, PNG or WebP · up to 8</span></label>
+                                <input id="watch-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                                <p class="hint">Each photo must be 8 MB or smaller. The first photo is shown first.</p>
+                                <div id="watch-image-gallery" class="watch-image-gallery" aria-label="Watch photos in display order" aria-live="polite"></div>
+
+                                <label class="watch-publish-toggle" for="watch-published">
+                                    <input id="watch-published" name="is_published" type="checkbox">
+                                    Publish this watch when it has a photo and description
+                                </label>
+
+                                <div class="editor-actions">
+                                    <button class="button button-primary" id="save-watch" type="submit">Add watch</button>
+                                    <button class="button button-quiet" id="cancel-watch-edit" type="button" hidden>Cancel</button>
+                                </div>
+                            </form>
+                            <p id="watch-form-status" class="form-status" role="status" aria-live="polite"></p>
+                        </div>
+                    </section>
+                </div>
+                <p id="watch-admin-status" class="page-status" role="status" aria-live="polite"></p>
             </section>
 
             <section id="orders-view" class="admin-view" hidden>
@@ -759,6 +876,6 @@
             </div>
         </dialog>
     </main>
-    <script type="module" src="admin.js?v=2026-12-visitors"></script>
+    <script type="module" src="admin.js?v=2026-12-watch-collection"></script>
 </body>
 </html>
